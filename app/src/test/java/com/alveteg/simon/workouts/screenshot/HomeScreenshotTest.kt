@@ -3,8 +3,7 @@ package com.alveteg.simon.workouts.screenshot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.alveteg.simon.workouts.ui.home.HomeContent
-import com.alveteg.simon.workouts.ui.theme.AppTheme
-import com.alveteg.simon.workouts.ui.theme.WorkoutTheme
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -24,11 +23,14 @@ class HomeScreenshotTest {
   @Test
   fun home_representative() {
     composeRule.setContent {
-      WorkoutTheme(themePreference = AppTheme.DARK, dynamicColor = false) {
+      EvaTheme {
         HomeContent(
           greeting = "Good Evening",
           tagline = "Stronger every week",
           sessions = FakeData.homeSessions,
+          weeklySessions = 2,
+          weeklyTarget = 3f,
+          todayLabel = "FRI 2024-06-14",
           onOpenSettings = {},
           onNewSession = {},
           onSessionClick = {}
@@ -42,11 +44,14 @@ class HomeScreenshotTest {
   @Test
   fun home_empty() {
     composeRule.setContent {
-      WorkoutTheme(themePreference = AppTheme.DARK, dynamicColor = false) {
+      EvaTheme {
         HomeContent(
           greeting = "Good Morning",
           tagline = "Start your first workout",
           sessions = emptyList(),
+          weeklySessions = 0,
+          weeklyTarget = 2f,
+          todayLabel = "FRI 2024-06-14",
           onOpenSettings = {},
           onNewSession = {},
           onSessionClick = {}

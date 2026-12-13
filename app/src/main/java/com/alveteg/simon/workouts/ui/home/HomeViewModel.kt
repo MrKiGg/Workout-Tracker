@@ -31,7 +31,11 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -58,6 +62,29 @@ class HomeViewModel @Inject constructor(
     SharingStarted.WhileSubscribed(5000),
     emptyList()
   )
+
+  /** Weekly session target from preferences (real user setting). */
+  val weeklyTarget: StateFlow<Float> = prefsRepo.targetFrequency
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0f)
+
+  /** Sessions started in the current calendar week (Mon-Sun), real count. */
+  val sessionsThisWeek: StateFlow<Int> = sessions
+    .map { allSessions ->
+      val weekStart = LocalDate.now()
+        .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+      val weekEnd = weekStart.plusWeeks(1)
+      allSessions.count { wrapper ->
+        val date = wrapper.session.start.toLocalDate()
+        !date.isBefore(weekStart) && date.isBefore(weekEnd)
+      }
+    }
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+  /** Header date stamp, e.g. "SAT 2026-12-13". */
+  val todayLabel: String
+    get() = LocalDate.now()
+      .format(DateTimeFormatter.ofPattern("EEE yyyy-MM-dd", Locale.ENGLISH))
+      .uppercase(Locale.ENGLISH)
 
   val tagline: StateFlow<String> =
     combine(sessions, prefsRepo.targetFrequency) { allSessions, targetFrequency ->

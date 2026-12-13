@@ -4,8 +4,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.alveteg.simon.workouts.db.ResistanceUnit
 import com.alveteg.simon.workouts.ui.settings.SettingsContent
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
 import com.alveteg.simon.workouts.ui.theme.AppTheme
-import com.alveteg.simon.workouts.ui.theme.WorkoutTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -25,7 +25,7 @@ class SettingsScreenshotTest {
   @Test
   fun settings_representative() {
     composeRule.setContent {
-      WorkoutTheme(themePreference = AppTheme.DARK, dynamicColor = false) {
+      EvaTheme {
         SettingsContent(
           targetFrequency = 4f,
           secondaryWeight = 0.5f,
@@ -52,7 +52,7 @@ class SettingsScreenshotTest {
   @Test
   fun settings_defaults() {
     composeRule.setContent {
-      WorkoutTheme(themePreference = AppTheme.DARK, dynamicColor = false) {
+      EvaTheme {
         SettingsContent(
           targetFrequency = 2f,
           secondaryWeight = 0.2f,

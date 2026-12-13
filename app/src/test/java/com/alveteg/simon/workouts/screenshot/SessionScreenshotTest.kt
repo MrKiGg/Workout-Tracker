@@ -3,8 +3,7 @@ package com.alveteg.simon.workouts.screenshot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.alveteg.simon.workouts.ui.session.SessionContent
-import com.alveteg.simon.workouts.ui.theme.AppTheme
-import com.alveteg.simon.workouts.ui.theme.WorkoutTheme
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +23,7 @@ class SessionScreenshotTest {
   @Test
   fun session_representative() {
     composeRule.setContent {
-      WorkoutTheme(themePreference = AppTheme.DARK, dynamicColor = false) {
+      EvaTheme {
         SessionContent(
           sessionWrapper = FakeData.activeSessionWrapper,
           exercises = FakeData.sessionExercises,
@@ -52,7 +51,7 @@ class SessionScreenshotTest {
   @Test
   fun session_empty() {
     composeRule.setContent {
-      WorkoutTheme(themePreference = AppTheme.DARK, dynamicColor = false) {
+      EvaTheme {
         SessionContent(
           sessionWrapper = FakeData.emptySessionWrapper,
           exercises = emptyList(),

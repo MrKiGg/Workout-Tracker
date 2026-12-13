@@ -1,32 +1,41 @@
 package com.alveteg.simon.workouts.ui.home.components
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.alveteg.simon.workouts.db.MuscleGroup
 import com.alveteg.simon.workouts.db.entities.Session
 import com.alveteg.simon.workouts.ui.SessionWrapper
-import com.alveteg.simon.workouts.ui.theme.ArchivoBlack
-import java.time.LocalDate
+import com.alveteg.simon.workouts.ui.eva.EvaStatus
+import com.alveteg.simon.workouts.ui.eva.EvaStatusChip
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
+import java.time.Duration
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
+/**
+ * Eva session-log entry: mono date block, muscle-group title, real
+ * duration/start time and a COMPLETED / IN PROGRESS status chip derived
+ * from [Session.end] (null = still in progress).
+ */
 @Composable
 fun SessionCard(
   sessionWrapper: SessionWrapper,
@@ -35,85 +44,101 @@ fun SessionCard(
   titleModifier: Modifier = Modifier,
   onClick: () -> Unit
 ) {
+  val colors = EvaTheme.colors
+  val typography = EvaTheme.typography
   val session = sessionWrapper.session
   val muscleGroups = sessionWrapper.muscleGroups
-  val muscleTitle by remember(sessionWrapper) {
-    derivedStateOf {
-      if (muscleGroups.isNotEmpty()) muscleGroups[0].uppercase() else ""
-    }
+  val muscleTitle = if (muscleGroups.isNotEmpty()) {
+    muscleGroups[0].uppercase(Locale.ENGLISH)
+  } else {
+    "UNTITLED SESSION"
   }
-  val muscleSubtitle by remember(sessionWrapper) {
-    derivedStateOf {
-      muscleGroups.drop(1).take(3).toString().drop(1).dropLast(1).uppercase()
-    }
-  }
-  val color by animateColorAsState(targetValue =
-    if (session.end == null) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer
+  val muscleSubtitle = muscleGroups.drop(1).take(3)
+    .joinToString(", ") { it.uppercase(Locale.ENGLISH) }
+  val inProgress = session.end == null
+  val startTime = session.start.format(
+    DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH)
   )
+  val durationLabel = session.end?.let { end ->
+    val minutes = Duration.between(session.start, end).toMinutes()
+    if (minutes >= 0) "$minutes MIN" else null
+  }
 
-  HomeContainer(
-    onClick = { onClick() },
-    modifier = modifier,
-    color = color
+  Row(
+    modifier = modifier
+      .fillMaxWidth()
+      .background(if (inProgress) colors.panelAlt else colors.panel)
+      .border(1.dp, if (inProgress) colors.primary else colors.line)
+      .clickable { onClick() }
+      .padding(horizontal = 12.dp, vertical = 10.dp),
+    verticalAlignment = Alignment.CenterVertically
   ) {
-    Row(
-      modifier = Modifier.fillMaxWidth(),
-      horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-      Row(
-        modifier = Modifier.fillMaxHeight(),
-        verticalAlignment = Alignment.CenterVertically
-      ) {
-        SessionDate(session, Modifier
-          .padding(start = 20.dp, end = 16.dp)
-          .then(dateModifier)
+    Box(
+      modifier = Modifier
+        .size(width = 4.dp, height = 40.dp)
+        .background(if (inProgress) colors.primaryBright else colors.line)
+    )
+    Spacer(Modifier.width(12.dp))
+    SessionDate(session, dateModifier)
+    Spacer(Modifier.width(14.dp))
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = muscleTitle,
+        style = typography.title,
+        color = colors.textPrimary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = titleModifier
+      )
+      if (muscleSubtitle.isNotEmpty()) {
+        Text(
+          text = muscleSubtitle,
+          style = typography.caption,
+          color = colors.textSecondary,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis
         )
-        Column(
-          modifier = Modifier.padding(bottom = 2.dp),
-          verticalArrangement = Arrangement.Center
-        ) {
-          Text(
-            text = muscleTitle,
-            style = MaterialTheme.typography.headlineSmall.copy(fontFamily = ArchivoBlack),
-            modifier = titleModifier
-          )
-          if (muscleSubtitle.isNotEmpty()) {
-            Text(
-              text = muscleSubtitle,
-              style = MaterialTheme.typography.bodySmall,
-              color = LocalContentColor.current.copy(alpha = 0.7f),
-            )
-          }
-        }
       }
-      Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-      ) {
-        if (session.start.year != LocalDate.now().year) {
-          VerticalDivider()
-          Text(
-            text = session.start.year.toString().toList().joinToString("\n"),
-            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 12.sp),
-            color = LocalContentColor.current.copy(alpha = 0.7f),
-            modifier = Modifier
-              .padding(horizontal = 8.dp)
-          )
-        }
-      }
+      Spacer(Modifier.height(2.dp))
+      Text(
+        text = listOfNotNull(
+          "OP-${session.sessionId.toString().padStart(3, '0')}",
+          startTime,
+          durationLabel
+        ).joinToString(" // "),
+        style = typography.dataSmall,
+        color = colors.textDisabled,
+        fontWeight = FontWeight.Bold
+      )
     }
+    Spacer(Modifier.width(8.dp))
+    EvaStatusChip(
+      status = if (inProgress) EvaStatus.ALERT else EvaStatus.NOMINAL,
+      label = if (inProgress) "IN PROGRESS" else "COMPLETED"
+    )
   }
 }
 
-@Preview
+@Preview(showBackground = true, backgroundColor = 0xFF050505, widthDp = 411)
 @Composable
 fun SessionCardPreview() {
-    SessionCard(
+  EvaTheme {
+    Column(
+      modifier = Modifier
+        .background(EvaTheme.colors.background)
+        .padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+      SessionCard(
         SessionWrapper(
-            session = Session(),
-            muscleGroups = listOf(MuscleGroup.BACK, MuscleGroup.HIPS, MuscleGroup.CALVES,
-                MuscleGroup.CHEST, MuscleGroup.HAMSTRINGS)
+          session = Session(sessionId = 7L, end = null),
+          muscleGroups = listOf(
+            MuscleGroup.BACK, MuscleGroup.HIPS, MuscleGroup.CALVES,
+            MuscleGroup.CHEST, MuscleGroup.HAMSTRINGS
+          )
         ),
         onClick = {}
-    )
+      )
+    }
+  }
 }

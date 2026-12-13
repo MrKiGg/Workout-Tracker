@@ -3,8 +3,7 @@ package com.alveteg.simon.workouts.screenshot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.alveteg.simon.workouts.ui.exercisepicker.ExercisePickerContent
-import com.alveteg.simon.workouts.ui.theme.AppTheme
-import com.alveteg.simon.workouts.ui.theme.WorkoutTheme
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -24,7 +23,7 @@ class ExercisePickerScreenshotTest {
   @Test
   fun exercise_picker_representative() {
     composeRule.setContent {
-      WorkoutTheme(themePreference = AppTheme.DARK, dynamicColor = false) {
+      EvaTheme {
         ExercisePickerContent(
           exercises = FakeData.pickerExercises,
           selectedExercises = FakeData.selectedPickerExercises,
@@ -47,7 +46,7 @@ class ExercisePickerScreenshotTest {
   @Test
   fun exercise_picker_empty() {
     composeRule.setContent {
-      WorkoutTheme(themePreference = AppTheme.DARK, dynamicColor = false) {
+      EvaTheme {
         ExercisePickerContent(
           exercises = emptyList(),
           selectedExercises = emptyList(),

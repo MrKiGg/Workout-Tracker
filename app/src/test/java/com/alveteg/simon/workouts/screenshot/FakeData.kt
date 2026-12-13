@@ -16,9 +16,8 @@ import java.time.LocalDateTime
  * Deterministic fixtures for screenshot tests: fixed dates and values only,
  * never now() or random, so captures are stable across runs.
  *
- * Session dates use a past year on purpose: SessionCard only shows the year
- * when it differs from the current one, so a fixed past year keeps that
- * branch (and the rendered text) stable forever.
+ * Session dates are fixed in 2024 so rendered text is stable forever.
+ * The most recent home session has end = null (IN PROGRESS chip).
  */
 object FakeData {
 
@@ -90,7 +89,7 @@ object FakeData {
       session = session(
         id = 3L,
         start = LocalDateTime.of(2024, 6, 14, 18, 30),
-        end = LocalDateTime.of(2024, 6, 14, 19, 45)
+        end = null
       ),
       muscleGroups = listOf(MuscleGroup.CHEST, MuscleGroup.SHOULDERS, MuscleGroup.BICEPS)
     ),
