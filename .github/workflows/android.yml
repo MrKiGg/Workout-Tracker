@@ -62,7 +62,7 @@ jobs:
           code=$?
           tail -n 100 /tmp/screenshots.log
           if [ $code -ne 0 ]; then
-            grep -E "^(e:|FAILURE|Execution failed|> Task .* FAILED|.*FAILED$)" /tmp/screenshots.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done
+            grep -E "^(e:|FAILURE)" /tmp/screenshots.log | head -2 | while IFS= read -r line; do echo "::error::$line"; done
             python3 - <<'PYEOF'
           import glob, xml.etree.ElementTree as ET
           for path in sorted(glob.glob('app/build/test-results/**/TEST-*.xml', recursive=True)):
@@ -70,7 +70,7 @@ jobs:
                   for fail in list(case):
                       if fail.tag in ('failure', 'error'):
                           lines = (fail.text or fail.get('message') or '').strip().splitlines()
-                          for line in lines[:4]:
+                          for line in lines[:1]:
                               print(f"::error::{case.get('classname')}.{case.get('name')}: {line[:300]}")
           PYEOF
           fi
