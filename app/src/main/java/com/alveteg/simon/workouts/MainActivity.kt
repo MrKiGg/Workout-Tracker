@@ -32,8 +32,11 @@ import com.alveteg.simon.workouts.db.UserPreferencesRepository
 import com.alveteg.simon.workouts.timer.TimerService
 import com.alveteg.simon.workouts.timer.sendTimerIntent
 import com.alveteg.simon.workouts.ui.NavHost
-import com.alveteg.simon.workouts.ui.theme.AppTheme
-import com.alveteg.simon.workouts.ui.theme.WorkoutTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
 import com.alveteg.simon.workouts.utils.Routes
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -55,12 +58,10 @@ class MainActivity : ComponentActivity() {
     }
     enableEdgeToEdge()
     setContent {
-      val appTheme by userPreferencesRepository.appTheme.collectAsState(initial = AppTheme.DARK)
-      val useDynamicColor by userPreferencesRepository.useDynamicColor.collectAsState(initial = false)
-      WorkoutTheme(
-        themePreference = appTheme,
-        dynamicColor = useDynamicColor
-      ) {
+      // Phase 3: Eva Original is the fixed app theme. The legacy
+      // light/dark/dynamic preferences are kept in storage but no longer
+      // applied; theme settings are revisited in the Settings phase.
+      EvaTheme {
         val resistanceUnit by userPreferencesRepository.resistanceUnit.collectAsState(initial = ResistanceUnit.KG)
 
         val context = LocalContext.current
@@ -137,7 +138,13 @@ class MainActivity : ComponentActivity() {
           }
         }
         CompositionLocalProvider(LocalResistanceUnit provides resistanceUnit) {
-          NavHost(navController)
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .background(EvaTheme.colors.background)
+          ) {
+            NavHost(navController)
+          }
         }
       }
     }
