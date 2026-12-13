@@ -1,0 +1,86 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      # GitHub's Ubuntu runners ship the Android SDK preinstalled, but
+      # sdkmanager is not on PATH and the setup-android action failed on
+      # this repo, so call sdkmanager by its full path.
+      - name: Install SDK packages
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+
+      # gradlew is not committed with the executable bit in this repo.
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      # Build first so phase 0 produces an APK even if the (nearly empty)
+      # upstream test suite fails. On failure, surface the key Gradle
+      # error lines as annotations so they are visible without log access.
+      - name: Build debug APK
+        run: |
+          set +e
+          ./gradlew assembleDebug --stacktrace > /tmp/build.log 2>&1
+          code=$?
+          tail -n 100 /tmp/build.log
+          if [ $code -ne 0 ]; then
+            grep -E "^(e:|FAILURE|Execution failed|> Task .* FAILED)" /tmp/build.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+          exit $code
+
+      - name: Unit tests
+        run: |
+          set +e
+          ./gradlew testDebugUnitTest --stacktrace > /tmp/unit-tests.log 2>&1
+          code=$?
+          tail -n 100 /tmp/unit-tests.log
+          if [ $code -ne 0 ]; then
+            grep -E "^(e:|FAILURE|Execution failed|> Task .* FAILED|.*FAILED$)" /tmp/unit-tests.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+          exit $code
+
+      # Non-blocking for now: phase 0 verifies the untouched upstream code
+      # builds; pre-existing lint findings are reported, not hidden.
+      - name: Lint
+        continue-on-error: true
+        run: ./gradlew lintDebug
+
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
