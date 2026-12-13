@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -250,6 +251,7 @@ fun EvaButton(
       onClick = onClick,
       modifier = modifier,
       enabled = enabled,
+      shape = RectangleShape,
       colors = ButtonDefaults.buttonColors(
         containerColor = colors.primary,
         contentColor = colors.onPrimary,
@@ -262,6 +264,7 @@ fun EvaButton(
       onClick = onClick,
       modifier = modifier,
       enabled = enabled,
+      shape = RectangleShape,
       colors = ButtonDefaults.buttonColors(
         containerColor = colors.alert,
         contentColor = colors.onAlert,
@@ -274,6 +277,7 @@ fun EvaButton(
       onClick = onClick,
       modifier = modifier,
       enabled = enabled,
+      shape = RectangleShape,
       colors = ButtonDefaults.outlinedButtonColors(
         contentColor = colors.primary,
         disabledContentColor = colors.textDisabled
