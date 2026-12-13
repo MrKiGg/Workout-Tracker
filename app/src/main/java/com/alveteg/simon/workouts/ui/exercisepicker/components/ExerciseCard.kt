@@ -1,30 +1,37 @@
 package com.alveteg.simon.workouts.ui.exercisepicker.components
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.alveteg.simon.workouts.db.entities.ExerciseWithSessionCount
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Technical exercise row: EX code, name, muscle/equipment readout and
+ * real usage count ([ExerciseWithSessionCount.sessionCount]). Selected
+ * rows get an orange border, tinted panel and SELECTED marker. Tap
+ * toggles selection; long-press opens the exercise detail sheet.
+ */
 @Composable
 fun ExerciseCard(
   exerciseWithSessionCount: ExerciseWithSessionCount,
@@ -33,91 +40,97 @@ fun ExerciseCard(
   onLongClick: () -> Unit = {},
   onClick: () -> Unit
 ) {
+  val colors = EvaTheme.colors
+  val typography = EvaTheme.typography
   val exercise = exerciseWithSessionCount.exercise
 
-  val color by animateColorAsState(
-    targetValue = if (selected) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface
-  )
-  val indicatorWidth by animateDpAsState(targetValue = if (selected) 4.dp else 0.dp)
-  val indicatorHeight by animateDpAsState(targetValue = if (selected) 40.dp else 0.dp)
-
   val primaryMuscles = remember(exercise) {
-    exercise.getPrimaryMuscleGroups().joinToString(", ")
+    exercise.getPrimaryMuscleGroups().joinToString(" / ") { it.uppercase() }
   }
-
-  val secondaryMuscles = remember(exercise) {
-    val muscles = exercise.getSecondaryMuscleGroups()
-    if (muscles.size >= 4) {
-      muscles.take(3).joinToString(", ") + ", ..."
-    } else {
-      muscles.joinToString(", ")
-    }
+  val equipment = remember(exercise) {
+    exercise.equipment.joinToString(" / ") { it.uppercase() }
+  }
+  val meta = remember(primaryMuscles, equipment) {
+    listOf(primaryMuscles, equipment).filter { it.isNotBlank() }.joinToString("  //  ")
   }
 
   Row(
     modifier = modifier
-      .height(60.dp),
+      .fillMaxWidth()
+      .heightIn(min = 68.dp)
+      .background(
+        if (selected) colors.primary.copy(alpha = 0.14f) else colors.panel
+      )
+      .border(1.dp, if (selected) colors.primary else colors.line)
+      .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+      .padding(horizontal = 12.dp, vertical = 10.dp),
     verticalAlignment = Alignment.CenterVertically
   ) {
-    Surface(
+    Box(
       modifier = Modifier
-        .clip(MaterialTheme.shapes.large)
-        .combinedClickable(
-          onClick = onClick,
-          onLongClick = onLongClick
-        )
-        .fillMaxHeight()
-        .weight(1f),
-      color = color,
-      shape = MaterialTheme.shapes.large
+        .size(width = 4.dp, height = 40.dp)
+        .background(if (selected) colors.primary else colors.line)
+    )
+    Spacer(Modifier.width(10.dp))
+    Box(
+      modifier = Modifier
+        .size(24.dp)
+        .background(if (selected) colors.primary else colors.panel)
+        .border(1.dp, if (selected) colors.primary else colors.textSecondary),
+      contentAlignment = Alignment.Center
     ) {
-      Column(
-        verticalArrangement = Arrangement.Center,
-        modifier = Modifier
-          .padding(horizontal = 12.dp)
-      ) {
+      if (selected) {
+        Icon(
+          imageVector = Icons.Filled.Check,
+          contentDescription = null,
+          tint = colors.onPrimary,
+          modifier = Modifier.size(18.dp)
+        )
+      }
+    }
+    Spacer(Modifier.width(12.dp))
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = "EX-%03d".format(exercise.id),
+        style = typography.caption,
+        color = if (selected) colors.primary else colors.textDisabled
+      )
+      Text(
+        text = exercise.title,
+        style = typography.title,
+        color = colors.textPrimary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+      )
+      if (meta.isNotBlank()) {
         Text(
-          text = exercise.title,
-          style = MaterialTheme.typography.bodyLargeEmphasized,
+          text = meta,
+          style = typography.dataSmall,
+          color = colors.textSecondary,
           maxLines = 1,
           overflow = TextOverflow.Ellipsis
         )
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(8.dp),
-          modifier = Modifier
-            .padding(top = 2.dp)
-        ) {
-          if (primaryMuscles.isNotBlank()) {
-            Text(
-              text = primaryMuscles,
-              style = MaterialTheme.typography.labelMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-          }
-          if (secondaryMuscles.isNotBlank()) {
-            Text(
-              text = "($secondaryMuscles)",
-              style = MaterialTheme.typography.labelMedium,
-              color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-          }
-          if (exerciseWithSessionCount.sessionCount > 0) {
-            Text(
-              text = "${exerciseWithSessionCount.sessionCount} uses",
-              style = MaterialTheme.typography.labelMedium,
-              color = MaterialTheme.colorScheme.secondary
-            )
-          }
-        }
       }
     }
-    Surface(
-      modifier = Modifier
-        .padding(start = indicatorWidth.times(2))
-        .height(indicatorHeight)
-        .width(indicatorWidth),
-      color = MaterialTheme.colorScheme.primary,
-      shape = MaterialTheme.shapes.large
-    ) { }
+    Spacer(Modifier.width(8.dp))
+    Column(horizontalAlignment = Alignment.End) {
+      if (selected) {
+        Text(
+          text = "SELECTED // 選択",
+          style = typography.caption,
+          color = colors.primary,
+          fontWeight = FontWeight.Bold
+        )
+      }
+      Text(
+        text = "${exerciseWithSessionCount.sessionCount} USES",
+        style = typography.dataSmall,
+        color = if (exerciseWithSessionCount.sessionCount > 0) {
+          colors.primaryBright
+        } else {
+          colors.textDisabled
+        }
+      )
+    }
   }
 }

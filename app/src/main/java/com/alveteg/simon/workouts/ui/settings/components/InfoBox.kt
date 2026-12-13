@@ -1,32 +1,42 @@
 package com.alveteg.simon.workouts.ui.settings.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
 
+/** Warning readout: red-bordered panel with alert marker. */
 @Composable
 fun InfoBox(text: String, modifier: Modifier = Modifier) {
-  Column(
-    modifier = modifier.padding(top = 16.dp, bottom = 8.dp, end = 32.dp),
-    verticalArrangement = Arrangement.spacedBy(16.dp)
+  val colors = EvaTheme.colors
+  val typography = EvaTheme.typography
+  Row(
+    modifier = modifier
+      .fillMaxWidth()
+      .background(colors.panelAlt)
+      .border(1.dp, colors.alert)
+      .padding(horizontal = 12.dp, vertical = 10.dp)
   ) {
-  Icon(
-    imageVector = Icons.Outlined.Info,
-    contentDescription = null,
-    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-  )
-  Text(
-    text = text,
-    style = MaterialTheme.typography.bodySmall,
-    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-  )
+    Text(
+      text = "▲",
+      style = typography.data,
+      color = colors.alert,
+      fontWeight = FontWeight.Bold
+    )
+    Spacer(Modifier.width(8.dp))
+    Text(
+      text = text,
+      style = typography.bodySmall,
+      color = colors.textSecondary
+    )
   }
 }
