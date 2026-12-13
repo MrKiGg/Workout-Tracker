@@ -25,9 +25,14 @@ jobs:
           java-version: '17'
           cache: gradle
 
-
+      # GitHub's Ubuntu runners ship the Android SDK preinstalled, but
+      # sdkmanager is not on PATH and the setup-android action failed on
+      # this repo, so call sdkmanager by its full path.
       - name: Install SDK packages
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Unit tests
         run: ./gradlew testDebugUnitTest
