@@ -62,6 +62,10 @@ android {
     }
     kotlinOptions {
         jvmTarget = '17'
+        // Roborazzi 1.79.0 is compiled with Kotlin 2.3 metadata; the
+        // project is on Kotlin 2.1. It is a test-only dependency, so
+        // skipping the metadata version check is safe here.
+        freeCompilerArgs += ['-Xskip-metadata-version-check']
     }
     buildFeatures {
         compose true
