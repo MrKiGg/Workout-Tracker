@@ -1,6 +1,5 @@
 package com.alveteg.simon.workouts.db
 
-import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
@@ -19,9 +18,6 @@ import com.alveteg.simon.workouts.utils.Converters
     Exercise::class,
     SessionExercise::class,
     GymSet::class
-  ],
-  autoMigrations = [
-    AutoMigration(from = 4, to = 5),
   ],
   version = 5,
   exportSchema = true
@@ -68,6 +64,17 @@ abstract class GymDatabase : RoomDatabase() {
         db.execSQL("DROP TABLE sets")
         db.execSQL("ALTER TABLE sets_new RENAME TO sets")
         db.execSQL("CREATE INDEX index_sets_parentSessionExerciseId ON sets (parentSessionExerciseId)")
+      }
+    }
+
+    // Manual replacement for the former AutoMigration(4, 5): the exported
+    // schema 4.json it needs is not committed upstream, so a clean
+    // checkout cannot compile. Version 5 only adds exerciseOrder.
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+      override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+          "ALTER TABLE sessionExercises ADD COLUMN exerciseOrder INTEGER NOT NULL DEFAULT -1"
+        )
       }
     }
 
