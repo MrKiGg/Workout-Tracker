@@ -66,9 +66,11 @@ import androidx.navigation.NavController
 import com.alveteg.simon.workouts.db.Equipment
 import com.alveteg.simon.workouts.db.MuscleGroup
 import com.alveteg.simon.workouts.db.entities.Exercise
+import com.alveteg.simon.workouts.db.entities.ExerciseWithSessionCount
 import com.alveteg.simon.workouts.ui.exercisepicker.components.ExerciseCard
 import com.alveteg.simon.workouts.ui.exercisepicker.components.FilterSection
 import com.alveteg.simon.workouts.ui.session.components.ExerciseBottomSheet
+import com.alveteg.simon.workouts.utils.Event
 import com.alveteg.simon.workouts.utils.ScaleVisibility
 import com.alveteg.simon.workouts.utils.UiEvent
 
@@ -90,7 +92,6 @@ fun ExercisePickerScreen(
   val filterSelected by viewModel.filterSelected.collectAsState()
   val searchText by viewModel.searchText.collectAsState()
 
-  val controller = LocalSoftwareKeyboardController.current
   val uriHandler = LocalUriHandler.current
   val filterActive = equipmentFilter.isNotEmpty() || muscleFilter.isNotEmpty()
 
@@ -181,167 +182,201 @@ fun ExercisePickerScreen(
     )
   }
 
+  with(sharedTransitionScope) {
+    ExercisePickerContent(
+      exercises = exercises,
+      selectedExercises = selectedExercises,
+      muscleFilter = muscleFilter,
+      equipmentFilter = equipmentFilter,
+      filterSelected = filterSelected,
+      searchText = searchText,
+      onEvent = viewModel::onEvent,
+      onOpenFilterSheet = { openFilterSheet = true },
+      onExerciseLongClick = { openExerciseBottomSheet = it },
+      onConfirmSelection = {
+        viewModel.onEvent(PickerEvent.AddExercises)
+        navController.popBackStack()
+      },
+      scaffoldModifier = Modifier.sharedBounds(
+        sharedContentState = sharedTransitionScope.rememberSharedContentState(key = "exercisePicker"),
+        animatedVisibilityScope = animatedVisibilityScope,
+        clipInOverlayDuringTransition = OverlayClip(
+          clipShape = MaterialTheme.shapes.large
+        )
+      )
+    )
+  }
+}
+
+@OptIn(
+  ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class,
+  ExperimentalMaterial3ExpressiveApi::class
+)
+@Composable
+fun ExercisePickerContent(
+  exercises: List<ExerciseWithSessionCount>,
+  selectedExercises: List<Exercise>,
+  muscleFilter: List<String>,
+  equipmentFilter: List<String>,
+  filterSelected: Boolean,
+  searchText: String,
+  onEvent: (Event) -> Unit,
+  onOpenFilterSheet: () -> Unit,
+  onExerciseLongClick: (Exercise) -> Unit,
+  onConfirmSelection: () -> Unit,
+  scaffoldModifier: Modifier = Modifier
+) {
+  val controller = LocalSoftwareKeyboardController.current
+  val filterActive = equipmentFilter.isNotEmpty() || muscleFilter.isNotEmpty()
+
   val lazyListState = rememberLazyListState()
   val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
   val searchBarFocusRequester = remember { FocusRequester() }
-
 
   LaunchedEffect(muscleFilter, equipmentFilter, searchText, filterSelected) {
     lazyListState.scrollToItem(0)
   }
 
-  with(sharedTransitionScope) {
-    Scaffold(
-      modifier = Modifier
-        .sharedBounds(
-          sharedContentState = sharedTransitionScope.rememberSharedContentState(key = "exercisePicker"),
-          animatedVisibilityScope = animatedVisibilityScope,
-          clipInOverlayDuringTransition = OverlayClip(
-            clipShape = MaterialTheme.shapes.large
-          )
-        )
-        .nestedScroll(scrollBehavior.nestedScrollConnection),
-      topBar = {
-        TopAppBar(
-          title = {
-            SearchBar(
-              inputField = {
-                SearchBarDefaults.InputField(
-                  query = searchText,
-                  onQueryChange = {
-                    viewModel.onEvent(PickerEvent.UpdateSearchText(it))
-                  },
-                  onSearch = {
-                    controller?.hide()
-                  },
-                  expanded = true,
-                  onExpandedChange = { },
-                  placeholder = { Text(text = "Search exercises") },
-                  leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                  trailingIcon = {
-                    ScaleVisibility(visible = searchText.isNotEmpty()) {
-                      IconButton(
-                        onClick = {
-                          viewModel.onEvent(PickerEvent.UpdateSearchText(""))
-                        }) {
-                        Icon(
-                          imageVector = Icons.Default.Clear,
-                          contentDescription = "Clear search bar."
-                        )
-                      }
-                    }
-                  },
-                  modifier = Modifier.focusRequester(searchBarFocusRequester)
-                )
-              },
-              expanded = false,
-              onExpandedChange = { },
-              modifier = Modifier.padding(bottom = 8.dp),
-            ) { }
-          },
-          contentPadding = PaddingValues(horizontal = 8.dp),
-          scrollBehavior = scrollBehavior
-        )
-      },
-      floatingActionButton = {
-        Column(
-          horizontalAlignment = Alignment.CenterHorizontally,
-          verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-          VerticalFloatingToolbar(
-            modifier = Modifier
-              .clip(FloatingToolbarDefaults.ContainerShape)
-              .animateContentSize(
-                alignment = Alignment.BottomCenter
-              )
-              .zIndex(1f),
-            expanded = scrollBehavior.state.collapsedFraction < 1f,
-            leadingContent = {
-              ScaleVisibility(visible = selectedExercises.isNotEmpty()) {
-                val containerColor by animateColorAsState(
-                  targetValue =
-                    if (filterSelected) MaterialTheme.colorScheme.secondaryContainer
-                    else MaterialTheme.colorScheme.surfaceContainer
-                )
-                val contentColor by animateColorAsState(
-                  targetValue =
-                    if (filterSelected) MaterialTheme.colorScheme.onSecondaryContainer
-                    else MaterialTheme.colorScheme.onSurface
-                )
-                FilledTonalIconButton(
-                  onClick = {
-                    viewModel.onEvent(PickerEvent.FilterSelected)
-                  },
-                  colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    contentColor = contentColor,
-                    containerColor = containerColor
-                  )
-                ) {
-                  Text(
-                    text = selectedExercises.size.toString()
-                  )
-                }
-              }
-              val showHighlight = filterActive && !filterSelected
-              IconButton(
-                colors = IconButtonDefaults.iconButtonColors(
-                  containerColor = if (showHighlight) MaterialTheme.colorScheme.secondaryContainer else {
-                    Color.Transparent
-                  },
-                  contentColor = if (showHighlight) MaterialTheme.colorScheme.onSecondaryContainer else {
-                    MaterialTheme.colorScheme.onSurface
-                  }
-                ),
-                onClick = { openFilterSheet = true },
-              ) {
-                Icon(Icons.Filled.FilterList, contentDescription = "Filter results.")
-              }
-              IconButton(
-                onClick = {
-                  searchBarFocusRequester.requestFocus()
-                  controller?.show()
+  Scaffold(
+    modifier = scaffoldModifier
+      .nestedScroll(scrollBehavior.nestedScrollConnection),
+    topBar = {
+      TopAppBar(
+        title = {
+          SearchBar(
+            inputField = {
+              SearchBarDefaults.InputField(
+                query = searchText,
+                onQueryChange = {
+                  onEvent(PickerEvent.UpdateSearchText(it))
                 },
+                onSearch = {
+                  controller?.hide()
+                },
+                expanded = true,
+                onExpandedChange = { },
+                placeholder = { Text(text = "Search exercises") },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon = {
+                  ScaleVisibility(visible = searchText.isNotEmpty()) {
+                    IconButton(
+                      onClick = {
+                        onEvent(PickerEvent.UpdateSearchText(""))
+                      }) {
+                      Icon(
+                        imageVector = Icons.Default.Clear,
+                        contentDescription = "Clear search bar."
+                      )
+                    }
+                  }
+                },
+                modifier = Modifier.focusRequester(searchBarFocusRequester)
+              )
+            },
+            expanded = false,
+            onExpandedChange = { },
+            modifier = Modifier.padding(bottom = 8.dp),
+          ) { }
+        },
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        scrollBehavior = scrollBehavior
+      )
+    },
+    floatingActionButton = {
+      Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+      ) {
+        VerticalFloatingToolbar(
+          modifier = Modifier
+            .clip(FloatingToolbarDefaults.ContainerShape)
+            .animateContentSize(
+              alignment = Alignment.BottomCenter
+            )
+            .zIndex(1f),
+          expanded = scrollBehavior.state.collapsedFraction < 1f,
+          leadingContent = {
+            ScaleVisibility(visible = selectedExercises.isNotEmpty()) {
+              val containerColor by animateColorAsState(
+                targetValue =
+                  if (filterSelected) MaterialTheme.colorScheme.secondaryContainer
+                  else MaterialTheme.colorScheme.surfaceContainer
+              )
+              val contentColor by animateColorAsState(
+                targetValue =
+                  if (filterSelected) MaterialTheme.colorScheme.onSecondaryContainer
+                  else MaterialTheme.colorScheme.onSurface
+              )
+              FilledTonalIconButton(
+                onClick = {
+                  onEvent(PickerEvent.FilterSelected)
+                },
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                  contentColor = contentColor,
+                  containerColor = containerColor
+                )
               ) {
-                Icon(Icons.Filled.Search, contentDescription = "Focus search bar.")
+                Text(
+                  text = selectedExercises.size.toString()
+                )
               }
             }
-          ) {
-            FilledIconButton(
+            val showHighlight = filterActive && !filterSelected
+            IconButton(
+              colors = IconButtonDefaults.iconButtonColors(
+                containerColor = if (showHighlight) MaterialTheme.colorScheme.secondaryContainer else {
+                  Color.Transparent
+                },
+                contentColor = if (showHighlight) MaterialTheme.colorScheme.onSecondaryContainer else {
+                  MaterialTheme.colorScheme.onSurface
+                }
+              ),
+              onClick = onOpenFilterSheet,
+            ) {
+              Icon(Icons.Filled.FilterList, contentDescription = "Filter results.")
+            }
+            IconButton(
               onClick = {
-                viewModel.onEvent(PickerEvent.AddExercises)
-                navController.popBackStack()
+                searchBarFocusRequester.requestFocus()
+                controller?.show()
               },
             ) {
-              Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = "Add selected exercises to session."
-              )
+              Icon(Icons.Filled.Search, contentDescription = "Focus search bar.")
             }
           }
-        }
-      },
-    ) { innerPadding ->
-      LazyColumn(
-        state = lazyListState,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 12.dp),
-        modifier = Modifier
-          .fillMaxSize()
-          .padding(innerPadding)
-      ) {
-        items(exercises, key = { it.exercise.id }) {
-          val selected = selectedExercises.contains(it.exercise)
-          ExerciseCard(
-            exerciseWithSessionCount = it,
-            selected = selected,
-            modifier = Modifier
-              .animateItem(),
-            onLongClick = { openExerciseBottomSheet = it.exercise }
+        ) {
+          FilledIconButton(
+            onClick = onConfirmSelection,
           ) {
-            viewModel.onEvent(PickerEvent.ToggleSelectExercise(it.exercise))
+            Icon(
+              imageVector = Icons.Default.Check,
+              contentDescription = "Add selected exercises to session."
+            )
           }
         }
       }
+    },
+  ) { innerPadding ->
+    LazyColumn(
+      state = lazyListState,
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+      contentPadding = PaddingValues(horizontal = 12.dp),
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(innerPadding)
+    ) {
+      items(exercises, key = { it.exercise.id }) {
+        val selected = selectedExercises.contains(it.exercise)
+        ExerciseCard(
+          exerciseWithSessionCount = it,
+          selected = selected,
+          modifier = Modifier
+            .animateItem(),
+          onLongClick = { onExerciseLongClick(it.exercise) }
+        ) {
+          onEvent(PickerEvent.ToggleSelectExercise(it.exercise))
+        }
+      }
     }
-  }
+}
 }

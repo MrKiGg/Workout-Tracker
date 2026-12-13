@@ -50,6 +50,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.alveteg.simon.workouts.timer.TimerService
 import com.alveteg.simon.workouts.timer.sendTimerAction
 import com.alveteg.simon.workouts.ui.ExerciseWrapper
+import com.alveteg.simon.workouts.ui.SessionWrapper
 import com.alveteg.simon.workouts.ui.SetWrapper
 import com.alveteg.simon.workouts.ui.TimerState
 import com.alveteg.simon.workouts.ui.datetimedialog.MaterialDialog
@@ -62,6 +63,7 @@ import com.alveteg.simon.workouts.ui.session.components.SessionHeader
 import com.alveteg.simon.workouts.ui.session.components.SetBottomSheet
 import com.alveteg.simon.workouts.ui.session.components.TimerBar
 import com.alveteg.simon.workouts.ui.session.components.TrashBin
+import com.alveteg.simon.workouts.utils.Event
 import com.alveteg.simon.workouts.utils.ScaleVisibility
 import com.alveteg.simon.workouts.utils.UiEvent
 import kotlinx.coroutines.channels.Channel
@@ -153,26 +155,6 @@ fun SessionScreen(
     }
   }
 
-  val listUpdatedChannel = remember { Channel<Unit>() }
-  val hapticFeedback = LocalHapticFeedback.current
-  val lazyListState = rememberLazyListState()
-  val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
-    listUpdatedChannel.tryReceive()
-    Timber.d("Reorder exercise ${from.key} to ${to.key}")
-    val numberOfItemsAbove = 2
-    val fromIndex = from.index - numberOfItemsAbove
-    val toIndex = to.index - numberOfItemsAbove
-    viewModel.onEvent(SessionEvent.ReorderExercises(fromIndex, toIndex))
-    listUpdatedChannel.receive()
-    hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-  }
-
-  LaunchedEffect(exercises) {
-    Timber.d("Exercise list: ${exercises.map { it.sessionExercise.sessionExerciseId }}")
-    listUpdatedChannel.trySend(Unit)
-  }
-
-
   var deleteSessionDialog by remember { mutableStateOf(false) }
   if (deleteSessionDialog) {
     DeletionAlertDialog(onDismiss = { deleteSessionDialog = false }, onDelete = {
@@ -248,10 +230,6 @@ fun SessionScreen(
   val exerciseBottomSheetState =
     rememberModalBottomSheetState(skipPartiallyExpanded = skipPartiallyExpanded)
 
-  var trashBounds by remember { mutableStateOf(Rect.Zero) }
-  var isHoveringTrash by remember { mutableStateOf(false) }
-  var remainingHeight by remember { mutableStateOf(0.dp) }
-
   if (openSetBottomSheet != null) {
     val setWrapper = remember(exercises, openSetBottomSheet) {
       val updatedExerciseWrapper = exercises.find {
@@ -291,144 +269,210 @@ fun SessionScreen(
   }
 
   with(sharedTransitionScope) {
-    Scaffold(
-      modifier = Modifier.sharedBounds(
+    SessionContent(
+      sessionWrapper = sessionWrapper,
+      exercises = exercises,
+      muscleGroups = muscleGroups,
+      screenUnlocked = screenUnlocked,
+      timerState = timerState,
+      timerVisible = timerVisible,
+      onEvent = viewModel::onEvent,
+      onDeleteSession = { deleteSessionDialog = true },
+      onEndTime = { endTimeDialogState.show() },
+      onStartTime = { startTimeDialogState.show() },
+      onTimerButtonClick = { timerVisible = !timerVisible },
+      onToggleEdit = {
+        if (sessionWrapper.session.end == null) {
+          endTimeDialogState.show()
+        } else {
+          screenUnlocked = !screenUnlocked
+        }
+      },
+      onAddExercise = { viewModel.onEvent(SessionEvent.AddExercise) },
+      onExerciseClick = { openExerciseBottomSheet = it },
+      onSetClicked = { openSetBottomSheet = it },
+      onRequestDeleteExercise = { deleteExerciseDialog = it },
+      scaffoldModifier = Modifier.sharedBounds(
         sharedContentState = sharedTransitionScope.rememberSharedContentState(key = "session-${sessionWrapper.session.sessionId}"),
         animatedVisibilityScope = animatedVisibilityScope,
         clipInOverlayDuringTransition = OverlayClip(
           clipShape = MaterialTheme.shapes.large
         )
       ),
-      floatingActionButton = {
-        ScaleVisibility(visible = screenUnlocked) {
-          FloatingActionButton(
-            modifier = Modifier
-              .sharedBounds(
-                sharedContentState = sharedTransitionScope.rememberSharedContentState(key = "exercisePicker"),
-                animatedVisibilityScope = animatedVisibilityScope,
-                enter = fadeIn(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
-                exit = fadeOut(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
-                clipInOverlayDuringTransition = OverlayClip(
-                  clipShape = MaterialTheme.shapes.large
-                )
-              ),
-            onClick = {
-              viewModel.onEvent(SessionEvent.AddExercise)
-            }) {
-            Icon(
-              Icons.Default.Add,
-              contentDescription = "Add Exercise to Session.",
-            )
-          }
-        }
-      },
-    ) { innerPadding ->
-      LazyColumn(
-        state = lazyListState,
-        modifier = Modifier
-          .fillMaxSize()
-          .padding(top = innerPadding.calculateTopPadding())
-      ) {
-        val verticalSpacing = 6.dp
-        val horizontalPadding = 8.dp
+      fabModifier = Modifier.sharedBounds(
+        sharedContentState = sharedTransitionScope.rememberSharedContentState(key = "exercisePicker"),
+        animatedVisibilityScope = animatedVisibilityScope,
+        enter = fadeIn(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
+        exit = fadeOut(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()),
+        clipInOverlayDuringTransition = OverlayClip(
+          clipShape = MaterialTheme.shapes.large
+        )
+      ),
+      headerDateModifier = Modifier.sharedElement(
+        sharedContentState = sharedTransitionScope.rememberSharedContentState(key = "session-date-${sessionWrapper.session.sessionId}"),
+        animatedVisibilityScope = animatedVisibilityScope
+      ),
+      headerTitleModifier = Modifier.sharedBounds(
+        sharedContentState = sharedTransitionScope.rememberSharedContentState(key = "session-title-${sessionWrapper.session.sessionId}"),
+        animatedVisibilityScope = animatedVisibilityScope,
+      )
+    )
+  }
+}
 
-        item {
-          SessionHeader(
-            modifier = Modifier
-              .padding(horizontal = horizontalPadding),
-            dateModifier = Modifier
-              .sharedElement(
-                sharedContentState = sharedTransitionScope.rememberSharedContentState(key = "session-date-${sessionWrapper.session.sessionId}"),
-                animatedVisibilityScope = animatedVisibilityScope
-              ),
-            titleModifier = Modifier
-              .sharedBounds(
-                sharedContentState = sharedTransitionScope.rememberSharedContentState(key = "session-title-${sessionWrapper.session.sessionId}"),
-                animatedVisibilityScope = animatedVisibilityScope,
-              ),
-            sessionWrapper = sessionWrapper,
-            screenUnlocked = screenUnlocked,
-            muscleGroups = muscleGroups,
-            onDeleteSession = { deleteSessionDialog = true },
-            onEndTime = { endTimeDialogState.show() },
-            onStartTime = { startTimeDialogState.show() },
-            timerState = timerState,
-            timerVisible = timerVisible,
-            onTimerButtonClick = { timerVisible = !timerVisible },
-            onToggleEdit = {
-              if (sessionWrapper.session.end == null) {
-                endTimeDialogState.show()
-              } else {
-                screenUnlocked = !screenUnlocked
-              }
-            })
-        }
-        stickyHeader {
-          if (screenUnlocked && timerVisible) {
-            TimerBar(
-              modifier = Modifier
-                .padding(horizontal = horizontalPadding, vertical = verticalSpacing)
-                .animateItem(),
-              timerState = timerState,
-              onEvent = viewModel::onEvent
-            )
-          }
-        }
-        items(
-          items = exercises, key = { it.sessionExercise.sessionExerciseId }
-        ) { exercise ->
-          ReorderableItem(
-            state = reorderableLazyListState,
-            key = exercise.sessionExercise.sessionExerciseId
-          ) { isDragging ->
-            val density = LocalDensity.current
-            ExerciseCard(
-              modifier = Modifier
-                .padding(horizontal = horizontalPadding, vertical = verticalSpacing)
-                .longPressDraggableHandle(
-                  enabled = screenUnlocked,
-                  onDragStarted = {
-                    val viewportH = lazyListState.layoutInfo.viewportSize.height
-                    val totalContentH = lazyListState.layoutInfo.visibleItemsInfo
-                      .lastOrNull()?.let { it.offset + it.size } ?: 0
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SessionContent(
+  sessionWrapper: SessionWrapper,
+  exercises: List<ExerciseWrapper>,
+  muscleGroups: List<String>,
+  screenUnlocked: Boolean,
+  timerState: TimerState,
+  timerVisible: Boolean,
+  onEvent: (Event) -> Unit,
+  onDeleteSession: () -> Unit,
+  onEndTime: () -> Unit,
+  onStartTime: () -> Unit,
+  onTimerButtonClick: () -> Unit,
+  onToggleEdit: () -> Unit,
+  onAddExercise: () -> Unit,
+  onExerciseClick: (ExerciseWrapper) -> Unit,
+  onSetClicked: (SetWrapper) -> Unit,
+  onRequestDeleteExercise: (ExerciseWrapper) -> Unit,
+  scaffoldModifier: Modifier = Modifier,
+  fabModifier: Modifier = Modifier,
+  headerDateModifier: Modifier = Modifier,
+  headerTitleModifier: Modifier = Modifier
+) {
+  val listUpdatedChannel = remember { Channel<Unit>() }
+  val hapticFeedback = LocalHapticFeedback.current
+  val lazyListState = rememberLazyListState()
+  val reorderableLazyListState = rememberReorderableLazyListState(lazyListState) { from, to ->
+    listUpdatedChannel.tryReceive()
+    Timber.d("Reorder exercise ${from.key} to ${to.key}")
+    val numberOfItemsAbove = 2
+    val fromIndex = from.index - numberOfItemsAbove
+    val toIndex = to.index - numberOfItemsAbove
+    onEvent(SessionEvent.ReorderExercises(fromIndex, toIndex))
+    listUpdatedChannel.receive()
+    hapticFeedback.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+  }
 
-                    val gapPx = (viewportH - totalContentH).coerceAtLeast(0)
+  LaunchedEffect(exercises) {
+    Timber.d("Exercise list: ${exercises.map { it.sessionExercise.sessionExerciseId }}")
+    listUpdatedChannel.trySend(Unit)
+  }
 
-                    remainingHeight = with(density) { gapPx.toDp() }
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                  },
-                  onDragStopped = {
-                    hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                    if (isHoveringTrash) {
-                      deleteExerciseDialog = exercise
-                    }
-                    isHoveringTrash = false
-                  },
-                )
-                .onGloballyPositioned { coords ->
-                  if (isDragging) {
-                    val itemBounds = coords.boundsInRoot()
-                    isHoveringTrash = trashBounds.contains(coords.boundsInRoot().center)
-                  }
-                },
-              exerciseWrapper = exercise,
-              editable = screenUnlocked,
-              onEvent = viewModel::onEvent,
-              onClick = { openExerciseBottomSheet = it },
-              onSetClicked = { openSetBottomSheet = it })
-          }
-        }
-        item(key = "trash_can") {
-          TrashBin(
-            availableHeight = remainingHeight,
-            highlighted = isHoveringTrash,
-            visible = reorderableLazyListState.isAnyItemDragging
-          ) { trashBounds = it.boundsInRoot() }
-        }
-        item {
-          Spacer(modifier = Modifier.height(innerPadding.calculateBottomPadding()))
+  var trashBounds by remember { mutableStateOf(Rect.Zero) }
+  var isHoveringTrash by remember { mutableStateOf(false) }
+  var remainingHeight by remember { mutableStateOf(0.dp) }
+
+  Scaffold(
+    modifier = scaffoldModifier,
+    floatingActionButton = {
+      ScaleVisibility(visible = screenUnlocked) {
+        FloatingActionButton(
+          modifier = fabModifier,
+          onClick = onAddExercise) {
+          Icon(
+            Icons.Default.Add,
+            contentDescription = "Add Exercise to Session.",
+          )
         }
       }
+    },
+  ) { innerPadding ->
+    LazyColumn(
+      state = lazyListState,
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(top = innerPadding.calculateTopPadding())
+    ) {
+      val verticalSpacing = 6.dp
+      val horizontalPadding = 8.dp
+
+      item {
+        SessionHeader(
+          modifier = Modifier
+            .padding(horizontal = horizontalPadding),
+          dateModifier = headerDateModifier,
+          titleModifier = headerTitleModifier,
+          sessionWrapper = sessionWrapper,
+          screenUnlocked = screenUnlocked,
+          muscleGroups = muscleGroups,
+          onDeleteSession = onDeleteSession,
+          onEndTime = onEndTime,
+          onStartTime = onStartTime,
+          timerState = timerState,
+          timerVisible = timerVisible,
+          onTimerButtonClick = onTimerButtonClick,
+          onToggleEdit = onToggleEdit)
+      }
+      stickyHeader {
+        if (screenUnlocked && timerVisible) {
+          TimerBar(
+            modifier = Modifier
+              .padding(horizontal = horizontalPadding, vertical = verticalSpacing)
+              .animateItem(),
+            timerState = timerState,
+            onEvent = onEvent
+          )
+        }
+      }
+      items(
+        items = exercises, key = { it.sessionExercise.sessionExerciseId }
+      ) { exercise ->
+        ReorderableItem(
+          state = reorderableLazyListState,
+          key = exercise.sessionExercise.sessionExerciseId
+        ) { isDragging ->
+          val density = LocalDensity.current
+          ExerciseCard(
+            modifier = Modifier
+              .padding(horizontal = horizontalPadding, vertical = verticalSpacing)
+              .longPressDraggableHandle(
+                enabled = screenUnlocked,
+                onDragStarted = {
+                  val viewportH = lazyListState.layoutInfo.viewportSize.height
+                  val totalContentH = lazyListState.layoutInfo.visibleItemsInfo
+                    .lastOrNull()?.let { it.offset + it.size } ?: 0
+
+                  val gapPx = (viewportH - totalContentH).coerceAtLeast(0)
+
+                  remainingHeight = with(density) { gapPx.toDp() }
+                  hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                },
+                onDragStopped = {
+                  hapticFeedback.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                  if (isHoveringTrash) {
+                    onRequestDeleteExercise(exercise)
+                  }
+                  isHoveringTrash = false
+                },
+              )
+              .onGloballyPositioned { coords ->
+                if (isDragging) {
+                  val itemBounds = coords.boundsInRoot()
+                  isHoveringTrash = trashBounds.contains(coords.boundsInRoot().center)
+                }
+              },
+            exerciseWrapper = exercise,
+            editable = screenUnlocked,
+            onEvent = onEvent,
+            onClick = onExerciseClick,
+            onSetClicked = onSetClicked)
+        }
+      }
+      item(key = "trash_can") {
+        TrashBin(
+          availableHeight = remainingHeight,
+          highlighted = isHoveringTrash,
+          visible = reorderableLazyListState.isAnyItemDragging
+        ) { trashBounds = it.boundsInRoot() }
+      }
+      item {
+        Spacer(modifier = Modifier.height(innerPadding.calculateBottomPadding()))
+      }
     }
-  }
+}
 }

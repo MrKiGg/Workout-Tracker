@@ -5,6 +5,7 @@ plugins {
     id 'com.google.devtools.ksp'
     id 'com.google.dagger.hilt.android'
     id "kotlin-parcelize"
+    id 'io.github.takahirom.roborazzi'
 }
 
 def propsFile = file('signing/signing.properties')
@@ -61,10 +62,25 @@ android {
     }
     kotlinOptions {
         jvmTarget = '17'
+        // Roborazzi 1.79.0 is compiled with Kotlin 2.3 metadata; the
+        // project is on Kotlin 2.1. It is a test-only dependency, so
+        // skipping the metadata version check is safe here.
+        freeCompilerArgs += ['-Xskip-metadata-version-check']
     }
     buildFeatures {
         compose true
         buildConfig true
+    }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+            all {
+                maxHeapSize = "2g"
+                jvmArgs '--add-opens=java.base/java.lang=ALL-UNNAMED',
+                        '--add-opens=java.base/java.util=ALL-UNNAMED',
+                        '--add-opens=java.base/java.io=ALL-UNNAMED'
+            }
+        }
     }
     packagingOptions {
         resources {
@@ -134,6 +150,14 @@ dependencies {
 
     // TESTING
     testImplementation 'junit:junit:4.13.2'
+    testImplementation platform('androidx.compose:compose-bom:2025.11.01')
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
+    testImplementation 'androidx.test.ext:junit:1.2.1'
+    testImplementation 'org.robolectric:robolectric:4.18'
+    testImplementation 'io.github.takahirom.roborazzi:roborazzi:1.79.0'
+    testImplementation 'io.github.takahirom.roborazzi:roborazzi-compose:1.79.0'
+    testImplementation 'io.github.takahirom.roborazzi:roborazzi-junit-rule:1.79.0'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.1'
 }
