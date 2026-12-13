@@ -1,16 +1,18 @@
 package com.alveteg.simon.workouts.ui.session.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ElevatedAssistChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
 
+/** Square Eva assist chip (external exercise references). */
 @Composable
 fun ElevatedAssistChip(
   onClick: () -> Unit,
@@ -20,10 +22,13 @@ fun ElevatedAssistChip(
   leadingIconDescription: String,
   modifier: Modifier = Modifier
 ) {
+  val colors = EvaTheme.colors
   ElevatedAssistChip(
     modifier = modifier,
     onClick = onClick,
     enabled = enabled,
+    shape = RectangleShape,
+    border = BorderStroke(1.dp, colors.line),
     leadingIcon = {
       Icon(
         imageVector = leadingIcon,
@@ -33,10 +38,14 @@ fun ElevatedAssistChip(
     },
     label = label,
     colors = AssistChipDefaults.elevatedAssistChipColors(
-      containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-      labelColor = MaterialTheme.colorScheme.onSurface,
-      leadingIconContentColor = MaterialTheme.colorScheme.onSurface,
-      trailingIconContentColor = MaterialTheme.colorScheme.onSurface,
+      containerColor = colors.panelAlt,
+      labelColor = colors.primary,
+      leadingIconContentColor = colors.primary,
+      trailingIconContentColor = colors.primary,
+    ),
+    elevation = AssistChipDefaults.elevatedAssistChipElevation(
+      elevation = 0.dp,
+      pressedElevation = 0.dp
     )
   )
 }

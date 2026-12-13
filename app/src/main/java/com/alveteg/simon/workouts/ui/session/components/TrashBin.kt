@@ -3,7 +3,10 @@ package com.alveteg.simon.workouts.ui.session.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -11,6 +14,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,8 +27,10 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
 import com.alveteg.simon.workouts.utils.ScaleVisibility
 
+/** Eva drop-to-delete zone shown while dragging an exercise. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun TrashBin(
@@ -33,12 +39,14 @@ fun TrashBin(
   visible: Boolean,
   onGloballyPositioned: (LayoutCoordinates) -> Unit
 ) {
+  val colors = EvaTheme.colors
+  val typography = EvaTheme.typography
   val containerColor by animateColorAsState(
-    targetValue = if (highlighted) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.background,
+    targetValue = if (highlighted) colors.alert else colors.panel,
     animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
   )
   val contentColor by animateColorAsState(
-    targetValue = if (highlighted) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onBackground,
+    targetValue = if (highlighted) colors.onAlert else colors.alert,
     animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
   )
   val iconScale by animateFloatAsState(
@@ -61,17 +69,28 @@ fun TrashBin(
             onGloballyPositioned(it)
             isPositioned = true
           }
-          .background(containerColor),
+          .background(containerColor)
+          .border(1.dp, colors.alert),
         contentAlignment = Alignment.Center) {
         ScaleVisibility(
           visible = isPositioned,
         ) {
-          Icon(
-            imageVector = Icons.Default.Delete,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.scale(iconScale)
-          )
+          Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+          ) {
+            Icon(
+              imageVector = Icons.Default.Delete,
+              contentDescription = null,
+              tint = contentColor,
+              modifier = Modifier.scale(iconScale)
+            )
+            Text(
+              text = "DROP TO DELETE // 削除",
+              style = typography.caption,
+              color = contentColor
+            )
+          }
         }
       }
     }

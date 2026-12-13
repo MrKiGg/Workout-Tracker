@@ -75,4 +75,32 @@ class SessionScreenshotTest {
     composeRule.waitForIdle()
     composeRule.onRoot().captureRoboImage("src/test/snapshots/session_empty.png")
   }
+
+  @Test
+  fun session_closed() {
+    composeRule.setContent {
+      EvaTheme {
+        SessionContent(
+          sessionWrapper = FakeData.closedSessionWrapper,
+          exercises = FakeData.closedSessionExercises,
+          muscleGroups = FakeData.closedSessionWrapper.muscleGroups,
+          screenUnlocked = false,
+          timerState = FakeData.idleTimerState,
+          timerVisible = false,
+          onEvent = {},
+          onDeleteSession = {},
+          onEndTime = {},
+          onStartTime = {},
+          onTimerButtonClick = {},
+          onToggleEdit = {},
+          onAddExercise = {},
+          onExerciseClick = {},
+          onSetClicked = {},
+          onRequestDeleteExercise = {}
+        )
+      }
+    }
+    composeRule.waitForIdle()
+    composeRule.onRoot().captureRoboImage("src/test/snapshots/session_closed.png")
+  }
 }
