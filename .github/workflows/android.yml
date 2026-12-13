@@ -52,13 +52,12 @@ jobs:
           fi
           exit $code
 
-      # Phase 1: record the screenshot baseline and upload it so the PNGs
-      # can be committed as goldens. Once committed, switch this step to
-      # verifyRoborazziDebug.
-      - name: Record screenshots
+      # Phase 1 baseline is committed under app/src/test/snapshots/;
+      # verify against it and upload diffs on failure.
+      - name: Verify screenshots
         run: |
           set +e
-          ./gradlew recordRoborazziDebug --stacktrace > /tmp/screenshots.log 2>&1
+          ./gradlew verifyRoborazziDebug --stacktrace > /tmp/screenshots.log 2>&1
           code=$?
           tail -n 100 /tmp/screenshots.log
           if [ $code -ne 0 ]; then
