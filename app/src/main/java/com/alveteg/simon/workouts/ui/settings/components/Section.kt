@@ -1,31 +1,40 @@
 package com.alveteg.simon.workouts.ui.settings.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.alveteg.simon.workouts.ui.eva.EvaPanel
+import com.alveteg.simon.workouts.ui.eva.EvaPanelHeader
+import com.alveteg.simon.workouts.ui.eva.EvaStatus
 
+/** Settings section as an Eva telemetry panel with bilingual header. */
 @Composable
 fun SettingsSection(
   title: String,
   modifier: Modifier = Modifier,
-  content: @Composable () -> Unit
+  japanese: String? = null,
+  code: String? = null,
+  status: EvaStatus? = null,
+  content: @Composable ColumnScope.() -> Unit
 ) {
-  Column(
-    modifier = modifier
-      .fillMaxWidth()
-      .padding(bottom = 16.dp),
+  EvaPanel(
+    modifier = modifier.fillMaxWidth(),
+    header = {
+      EvaPanelHeader(
+        title = title,
+        japanese = japanese,
+        code = code,
+        status = status
+      )
+    }
   ) {
-    Text(
-      text = title,
-      modifier = Modifier.padding(bottom = 12.dp),
-      style = MaterialTheme.typography.labelLarge,
-      color = MaterialTheme.colorScheme.secondary
+    Column(
+      verticalArrangement = Arrangement.spacedBy(16.dp),
+      content = content
     )
-    content()
   }
 }

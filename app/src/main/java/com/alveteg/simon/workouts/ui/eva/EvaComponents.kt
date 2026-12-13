@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -249,7 +250,7 @@ fun EvaButton(
   when (kind) {
     EvaButtonKind.PRIMARY -> Button(
       onClick = onClick,
-      modifier = modifier,
+      modifier = modifier.heightIn(min = 48.dp),
       enabled = enabled,
       shape = RectangleShape,
       colors = ButtonDefaults.buttonColors(
@@ -262,7 +263,7 @@ fun EvaButton(
     )
     EvaButtonKind.DANGER -> Button(
       onClick = onClick,
-      modifier = modifier,
+      modifier = modifier.heightIn(min = 48.dp),
       enabled = enabled,
       shape = RectangleShape,
       colors = ButtonDefaults.buttonColors(
@@ -275,7 +276,7 @@ fun EvaButton(
     )
     EvaButtonKind.SECONDARY -> OutlinedButton(
       onClick = onClick,
-      modifier = modifier,
+      modifier = modifier.heightIn(min = 48.dp),
       enabled = enabled,
       shape = RectangleShape,
       colors = ButtonDefaults.outlinedButtonColors(
@@ -397,7 +398,7 @@ private fun StepperButton(text: String, enabled: Boolean, onClick: () -> Unit) {
   val typography = EvaTheme.typography
   Box(
     modifier = Modifier
-      .size(40.dp)
+      .size(48.dp)
       .background(colors.panelAlt)
       .clickable(enabled = enabled, onClick = onClick),
     contentAlignment = Alignment.Center
@@ -649,6 +650,7 @@ fun EvaSegmentedControl(
               else -> colors.panel
             }
           )
+          .heightIn(min = 48.dp)
           .clickable(enabled = enabled) { onSelect(index) }
           .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center
@@ -667,7 +669,7 @@ fun EvaSegmentedControl(
         Box(
           modifier = Modifier
             .width(1.dp)
-            .height(36.dp)
+            .height(48.dp)
             .background(colors.line)
         )
       }
@@ -680,6 +682,7 @@ fun EvaSegmentedControl(
 fun EvaEmptyState(
   message: String,
   modifier: Modifier = Modifier,
+  title: String = "NO SIGNAL // 信号なし",
   actionLabel: String? = null,
   onAction: (() -> Unit)? = null
 ) {
@@ -694,7 +697,7 @@ fun EvaEmptyState(
     horizontalAlignment = Alignment.CenterHorizontally
   ) {
     Text(
-      text = "NO SIGNAL // 信号なし",
+      text = title,
       style = typography.headline,
       color = colors.textDisabled,
       textAlign = TextAlign.Center
