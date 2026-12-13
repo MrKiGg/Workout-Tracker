@@ -52,6 +52,30 @@ jobs:
           fi
           exit $code
 
+      # Phase 1: record the screenshot baseline and upload it so the PNGs
+      # can be committed as goldens. Once committed, switch this step to
+      # verifyRoborazziDebug.
+      - name: Record screenshots
+        run: |
+          set +e
+          ./gradlew recordRoborazziDebug --stacktrace > /tmp/screenshots.log 2>&1
+          code=$?
+          tail -n 100 /tmp/screenshots.log
+          if [ $code -ne 0 ]; then
+            grep -E "^(e:|FAILURE|Execution failed|> Task .* FAILED|.*FAILED$)" /tmp/screenshots.log | head -20 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+          exit $code
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: |
+            app/src/test/snapshots/*.png
+            app/build/outputs/roborazzi/*.png
+          if-no-files-found: ignore
+
       - name: Unit tests
         run: |
           set +e
