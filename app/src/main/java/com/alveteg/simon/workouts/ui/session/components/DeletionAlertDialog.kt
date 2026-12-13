@@ -1,11 +1,13 @@
 package com.alveteg.simon.workouts.ui.session.components
 
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.RectangleShape
+import com.alveteg.simon.workouts.ui.eva.EvaButton
+import com.alveteg.simon.workouts.ui.eva.EvaButtonKind
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
 
+/** Eva-styled destructive confirmation: square panel, red confirm. */
 @Composable
 fun DeletionAlertDialog(
   onDismiss: () -> Unit,
@@ -13,19 +15,28 @@ fun DeletionAlertDialog(
   title: @Composable () -> Unit,
   text: @Composable () -> Unit
 ) {
+  val colors = EvaTheme.colors
   AlertDialog(
     onDismissRequest = onDismiss,
     confirmButton = {
-      Button(onClick = onDelete) {
-        Text(text = "Delete")
-      }
+      EvaButton(
+        text = "DELETE // 削除",
+        onClick = onDelete,
+        kind = EvaButtonKind.DANGER
+      )
     },
     dismissButton = {
-      TextButton(onClick = onDismiss) {
-        Text(text = "Cancel")
-      }
+      EvaButton(
+        text = "CANCEL",
+        onClick = onDismiss,
+        kind = EvaButtonKind.SECONDARY
+      )
     },
     title = title,
-    text = text
+    text = text,
+    shape = RectangleShape,
+    containerColor = colors.panel,
+    titleContentColor = colors.alert,
+    textContentColor = colors.textSecondary
   )
 }

@@ -1,30 +1,32 @@
 package com.alveteg.simon.workouts.ui.session.components
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.alveteg.simon.workouts.db.entities.Rpe
 import com.alveteg.simon.workouts.ui.SetWrapper
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
 import com.alveteg.simon.workouts.ui.session.SessionEvent
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RpeInput(
   setWrapper: SetWrapper,
@@ -32,7 +34,7 @@ fun RpeInput(
   modifier: Modifier = Modifier
 ) {
   BottomSheetDetailsContainer(
-    text = "RPE",
+    text = "RPE // 自覚的運動強度",
     modifier = modifier.animateContentSize(),
     titleInset = 16.dp
   ) {
@@ -47,41 +49,43 @@ fun RpeInput(
     }
 
     LazyRow(
-      horizontalArrangement = Arrangement.spacedBy(2.dp),
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
       state = listState,
       modifier = Modifier
         .fillMaxWidth()
-        .padding(vertical = 4.dp)
+        .padding(horizontal = 16.dp, vertical = 6.dp)
     ) {
-      itemsIndexed(rpeLevels) { index, label ->
+      itemsIndexed(rpeLevels) { _, label ->
         val selected = remember(setWrapper) { setWrapper.set.rpe == label }
-        val colors = getSetColorFromRPE(label, MaterialTheme.colorScheme)
-        ToggleButton(
-          checked = selected,
-          colors = ToggleButtonDefaults.tonalToggleButtonColors(
-            checkedContainerColor = colors.containerColor,
-            checkedContentColor = colors.onContainerColor,
-            containerColor = colors.containerColor,
-            contentColor = colors.onContainerColor,
-          ),
-          onCheckedChange = {
-            val newRpe = if (selected) null else label
-            onEvent(
-              SessionEvent.ChangeSet(
-                setWrapper.set.copy(rpe = newRpe)
-              )
+        val rpeColors = getSetColorFromRPE(label, null)
+        val evaColors = EvaTheme.colors
+        Box(
+          modifier = Modifier
+            .size(48.dp)
+            .background(if (selected) rpeColors.containerColor else evaColors.panelAlt)
+            .border(
+              1.dp,
+              if (selected) rpeColors.containerColor else evaColors.line
             )
-          },
-          shapes =
-            when (index) {
-              0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-              rpeLevels.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-              else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+            .clickable {
+              val newRpe = if (selected) null else label
+              onEvent(
+                SessionEvent.ChangeSet(
+                  setWrapper.set.copy(rpe = newRpe)
+                )
+              )
             },
+          contentAlignment = Alignment.Center
         ) {
           Text(
             text = label.value.toString(),
-            modifier = Modifier.padding(4.dp)
+            style = EvaTheme.typography.data,
+            color = if (selected) {
+              rpeColors.onContainerColor
+            } else {
+              rpeColors.containerColor
+            },
+            fontWeight = FontWeight.Bold
           )
         }
       }
@@ -101,8 +105,9 @@ fun RpeInput(
       }
       Text(
         text = text,
-        style = MaterialTheme.typography.labelSmall,
-        modifier = Modifier.padding(horizontal = 16.dp)
+        style = EvaTheme.typography.bodySmall,
+        color = EvaTheme.colors.textSecondary,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
       )
     }
   }

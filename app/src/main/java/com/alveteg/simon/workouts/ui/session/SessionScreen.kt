@@ -14,13 +14,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -36,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
@@ -54,6 +58,12 @@ import com.alveteg.simon.workouts.ui.SessionWrapper
 import com.alveteg.simon.workouts.ui.SetWrapper
 import com.alveteg.simon.workouts.ui.TimerState
 import com.alveteg.simon.workouts.ui.datetimedialog.MaterialDialog
+import com.alveteg.simon.workouts.ui.eva.EvaEmptyState
+import com.alveteg.simon.workouts.ui.eva.EvaPanel
+import com.alveteg.simon.workouts.ui.eva.EvaPanelHeader
+import com.alveteg.simon.workouts.ui.eva.EvaStatus
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
+import com.alveteg.simon.workouts.ui.eva.TelemetryBar
 import com.alveteg.simon.workouts.ui.datetimedialog.rememberMaterialDialogState
 import com.alveteg.simon.workouts.ui.datetimedialog.time.timepicker
 import com.alveteg.simon.workouts.ui.session.components.DeletionAlertDialog
@@ -62,6 +72,7 @@ import com.alveteg.simon.workouts.ui.session.components.ExerciseCard
 import com.alveteg.simon.workouts.ui.session.components.SessionHeader
 import com.alveteg.simon.workouts.ui.session.components.SetBottomSheet
 import com.alveteg.simon.workouts.ui.session.components.TimerBar
+import com.alveteg.simon.workouts.ui.session.components.hasRecordedData
 import com.alveteg.simon.workouts.ui.session.components.TrashBin
 import com.alveteg.simon.workouts.utils.Event
 import com.alveteg.simon.workouts.utils.ScaleVisibility
@@ -161,7 +172,7 @@ fun SessionScreen(
       viewModel.onEvent(SessionEvent.RemoveSession)
       deleteSessionDialog = false
     }, title = {
-      Text(text = "Delete Session?")
+      Text(text = "DELETE SESSION // 削除")
     }, text = {
       Text(text = "Are you sure you want to delete this session and all of its contents? This action can not be undone.")
     })
@@ -173,7 +184,7 @@ fun SessionScreen(
       deleteExerciseDialog?.let { viewModel.onEvent(SessionEvent.RemoveExercise(it)) }
       deleteExerciseDialog = null
     }, title = {
-      Text(text = "Delete Exercise?")
+      Text(text = "DELETE EXERCISE // 削除")
     }, text = {
       Text(text = "Are you sure you want to delete this exercise and all its sets from the session? This action can not be undone.")
     })
@@ -186,7 +197,7 @@ fun SessionScreen(
       deleteSetDialog = false
       openSetBottomSheet = null
     }, title = {
-      Text(text = "Delete Set?")
+      Text(text = "DELETE SET // 削除")
     }, text = {
       Text(text = "Are you sure you want to delete this set? This action can not be undone.")
     })
@@ -367,16 +378,33 @@ fun SessionContent(
   var isHoveringTrash by remember { mutableStateOf(false) }
   var remainingHeight by remember { mutableStateOf(0.dp) }
 
+  val colors = EvaTheme.colors
+  val typography = EvaTheme.typography
+  val totalSets = exercises.sumOf { it.sets.size }
+  val completedSets = exercises.sumOf { wrapper ->
+    wrapper.sets.count { it.hasRecordedData() }
+  }
+
   Scaffold(
     modifier = scaffoldModifier,
+    containerColor = colors.background,
     floatingActionButton = {
       ScaleVisibility(visible = screenUnlocked) {
-        FloatingActionButton(
+        ExtendedFloatingActionButton(
           modifier = fabModifier,
-          onClick = onAddExercise) {
+          onClick = onAddExercise,
+          shape = RectangleShape,
+          containerColor = colors.primary,
+          contentColor = colors.onPrimary
+        ) {
           Icon(
             Icons.Default.Add,
-            contentDescription = "Add Exercise to Session.",
+            contentDescription = "Add exercise to session.",
+          )
+          Text(
+            text = "ADD EXERCISE // 追加",
+            style = typography.label,
+            modifier = Modifier.padding(start = 8.dp)
           )
         }
       }
@@ -386,15 +414,19 @@ fun SessionContent(
       state = lazyListState,
       modifier = Modifier
         .fillMaxSize()
+        .background(colors.background)
         .padding(top = innerPadding.calculateTopPadding())
     ) {
       val verticalSpacing = 6.dp
-      val horizontalPadding = 8.dp
+      val horizontalPadding = 12.dp
 
       item {
+        Column(
+          modifier = Modifier.padding(horizontal = horizontalPadding),
+          verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
         SessionHeader(
-          modifier = Modifier
-            .padding(horizontal = horizontalPadding),
+          modifier = Modifier,
           dateModifier = headerDateModifier,
           titleModifier = headerTitleModifier,
           sessionWrapper = sessionWrapper,
@@ -407,6 +439,29 @@ fun SessionContent(
           timerVisible = timerVisible,
           onTimerButtonClick = onTimerButtonClick,
           onToggleEdit = onToggleEdit)
+        if (totalSets > 0) {
+          EvaPanel(
+            header = {
+              EvaPanelHeader(
+                title = "Session Progress",
+                japanese = "進行度",
+                code = "$completedSets/$totalSets SETS",
+                status = if (completedSets == totalSets) {
+                  EvaStatus.NOMINAL
+                } else {
+                  EvaStatus.ALERT
+                }
+              )
+            }
+          ) {
+            TelemetryBar(
+              fraction = completedSets.toFloat() / totalSets.toFloat(),
+              label = "Sets Complete",
+              japanese = "完了"
+            )
+          }
+        }
+        }
       }
       stickyHeader {
         if (screenUnlocked && timerVisible) {
@@ -419,9 +474,20 @@ fun SessionContent(
           )
         }
       }
-      items(
-        items = exercises, key = { it.sessionExercise.sessionExerciseId }
-      ) { exercise ->
+      if (exercises.isEmpty()) {
+        item(key = "empty_state") {
+          EvaEmptyState(
+            message = "NO EXERCISES // 種目なし. Add an exercise to begin the operation.",
+            actionLabel = if (screenUnlocked) "ADD EXERCISE // 追加" else null,
+            onAction = if (screenUnlocked) onAddExercise else null,
+            modifier = Modifier
+              .padding(horizontal = horizontalPadding, vertical = verticalSpacing)
+          )
+        }
+      }
+      itemsIndexed(
+        items = exercises, key = { _, it -> it.sessionExercise.sessionExerciseId }
+      ) { exerciseIndex, exercise ->
         ReorderableItem(
           state = reorderableLazyListState,
           key = exercise.sessionExercise.sessionExerciseId
@@ -458,6 +524,7 @@ fun SessionContent(
               },
             exerciseWrapper = exercise,
             editable = screenUnlocked,
+            index = exerciseIndex,
             onEvent = onEvent,
             onClick = onExerciseClick,
             onSetClicked = onSetClicked)

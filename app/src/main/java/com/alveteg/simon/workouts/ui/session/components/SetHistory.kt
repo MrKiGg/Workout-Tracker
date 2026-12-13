@@ -27,6 +27,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.alveteg.simon.workouts.ui.ExerciseWrapper
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
 import com.alveteg.simon.workouts.ui.SessionWrapper
 import com.alveteg.simon.workouts.utils.FadeInVisibility
 import com.patrykandpatrick.vico.compose.cartesian.CartesianChartHost
@@ -233,8 +234,9 @@ fun SetHistory(
           ) {
             FadeInVisibility(showPlaceholder) {
               Text(
-                text = "No history available.",
-                style = MaterialTheme.typography.titleMediumEmphasized,
+                text = "NO HISTORY // 履歴なし",
+                style = EvaTheme.typography.label,
+                color = EvaTheme.colors.textDisabled,
               )
             }
           }
@@ -261,8 +263,9 @@ fun SetHistory(
                 .padding(bottom = 8.dp)
             ) {
               Text(
-                text = "Previous sessions will show up here.",
-                style = MaterialTheme.typography.labelMedium
+                text = "PREVIOUS SESSIONS WILL APPEAR IN THIS SECTOR.",
+                style = EvaTheme.typography.caption,
+                color = EvaTheme.colors.textDisabled
               )
             }
           }

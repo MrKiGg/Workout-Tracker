@@ -1,42 +1,40 @@
 package com.alveteg.simon.workouts.ui.session.components
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.alveteg.simon.workouts.ui.eva.EvaTheme
+import java.util.Locale
 
+/** Square Eva tag for primary muscle groups. */
 @Composable
 fun SmallPill(text: String, modifier: Modifier = Modifier) {
-  Surface(
-    shape = MaterialTheme.shapes.small,
-    color = MaterialTheme.colorScheme.surfaceVariant,
+  val colors = EvaTheme.colors
+  Text(
+    text = text.uppercase(Locale.ENGLISH),
+    style = EvaTheme.typography.caption,
+    color = colors.primary,
     modifier = modifier
-  ) {
-    Text(
-      text = text.uppercase(),
-      style = MaterialTheme.typography.labelSmall,
-      modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-    )
-  }
+      .background(colors.panelAlt)
+      .border(1.dp, colors.primary)
+      .padding(horizontal = 8.dp, vertical = 5.dp)
+  )
 }
 
+/** Square Eva tag for secondary muscle groups. */
 @Composable
 fun OutlinedSmallPill(text: String, modifier: Modifier = Modifier) {
-  Surface(
-    shape = MaterialTheme.shapes.small,
-    color = Color.Transparent,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+  val colors = EvaTheme.colors
+  Text(
+    text = text.uppercase(Locale.ENGLISH),
+    style = EvaTheme.typography.caption,
+    color = colors.textSecondary,
     modifier = modifier
-  ) {
-    Text(
-      text = text.uppercase(),
-      style = MaterialTheme.typography.labelSmall,
-      modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-    )
-  }
+      .border(1.dp, colors.line)
+      .padding(horizontal = 8.dp, vertical = 5.dp)
+  )
 }

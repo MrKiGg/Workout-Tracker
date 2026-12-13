@@ -155,7 +155,34 @@ object FakeData {
       exercise = overheadPress,
       sets = listOf(
         GymSet(setId = 4L, parentSessionExerciseId = 2L, reps = 12, weight = 20f, rpe = Rpe.Level6),
-        GymSet(setId = 5L, parentSessionExerciseId = 2L, reps = 10, weight = 22.5f, rpe = Rpe.Level8)
+        GymSet(setId = 5L, parentSessionExerciseId = 2L, reps = 10, weight = 22.5f, rpe = Rpe.Level8),
+        GymSet(setId = 6L, parentSessionExerciseId = 2L, reps = null, weight = null, rpe = null)
+      )
+    )
+  )
+
+  val closedSessionWrapper = SessionWrapper(
+    session = session(
+      id = 2L,
+      start = LocalDateTime.of(2024, 6, 12, 7, 15),
+      end = LocalDateTime.of(2024, 6, 12, 8, 20)
+    ),
+    muscleGroups = listOf(MuscleGroup.QUADRICEPS, MuscleGroup.GLUTES)
+  )
+
+  val closedSessionExercises: List<ExerciseWrapper> = listOf(
+    ExerciseWrapper(
+      sessionExercise = SessionExercise(
+        sessionExerciseId = 3L,
+        parentSessionId = 2L,
+        parentExerciseId = squat.id,
+        exerciseOrder = 0
+      ),
+      exercise = squat,
+      sets = listOf(
+        GymSet(setId = 7L, parentSessionExerciseId = 3L, reps = 8, weight = 80f, rpe = Rpe.Level7),
+        GymSet(setId = 8L, parentSessionExerciseId = 3L, reps = 8, weight = 90f, rpe = Rpe.Level8),
+        GymSet(setId = 9L, parentSessionExerciseId = 3L, reps = 6, weight = 100f, rpe = Rpe.Level9)
       )
     )
   )
