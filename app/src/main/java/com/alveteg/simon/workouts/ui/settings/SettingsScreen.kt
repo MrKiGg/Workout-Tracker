@@ -81,6 +81,47 @@ fun SettingsScreen(
     }
   }
 
+  SettingsContent(
+    targetFrequency = targetFrequency,
+    secondaryWeight = secondaryWeight,
+    resistanceUnit = resistanceUnit,
+    appTheme = appTheme,
+    useDynamicColor = useDynamicColor,
+    onBack = { onNavigate(UiEvent.Navigate(Routes.HOME, popBackStack = true)) },
+    onResistanceUnitChange = { viewModel.onResistanceUnitChange(it) },
+    onTargetFrequencyChange = { viewModel.onTargetFrequencyChange(it) },
+    onSecondaryMuscleWeightChange = { viewModel.onSecondaryMuscleWeightChange(it) },
+    onThemeChange = { viewModel.onThemeChange(it) },
+    onDynamicColorChange = { viewModel.onDynamicColorChange(it) },
+    onExportDatabase = { exportLauncher.launch("workout_backup_${LocalDateTime.now()}.db") },
+    onImportDatabase = { importLauncher.launch(arrayOf("*/*")) },
+    onOpenNotificationSettings = {
+      val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, mContext.packageName)
+      }
+      mContext.startActivity(intent)
+    }
+  )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsContent(
+  targetFrequency: Float,
+  secondaryWeight: Float,
+  resistanceUnit: ResistanceUnit,
+  appTheme: AppTheme,
+  useDynamicColor: Boolean,
+  onBack: () -> Unit,
+  onResistanceUnitChange: (ResistanceUnit) -> Unit,
+  onTargetFrequencyChange: (Float) -> Unit,
+  onSecondaryMuscleWeightChange: (Float) -> Unit,
+  onThemeChange: (AppTheme) -> Unit,
+  onDynamicColorChange: (Boolean) -> Unit,
+  onExportDatabase: () -> Unit,
+  onImportDatabase: () -> Unit,
+  onOpenNotificationSettings: () -> Unit
+) {
   val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
   Scaffold(
@@ -92,7 +133,7 @@ fun SettingsScreen(
         },
         navigationIcon = {
           IconButton(
-            onClick = { onNavigate(UiEvent.Navigate(Routes.HOME, popBackStack = true)) }
+            onClick = onBack
           ) {
             Icon(
               imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -121,7 +162,7 @@ fun SettingsScreen(
           description = "Choose the unit that should be displayed for weights.",
           options = ResistanceUnit.entries,
           selectedOption = resistanceUnit,
-          onOptionSelect = { viewModel.onResistanceUnitChange(it) },
+          onOptionSelect = onResistanceUnitChange,
           labelProvider = { it.label }
         )
         SliderInput(
@@ -131,7 +172,7 @@ fun SettingsScreen(
           valueRange = 0f..7f,
           roundToInt = true,
           steps = 6,
-          onValueChange = { viewModel.onTargetFrequencyChange(it.roundToInt().toFloat()) }
+          onValueChange = { onTargetFrequencyChange(it.roundToInt().toFloat()) }
         )
         SliderInput(
           label = "Secondary Muscle Weight",
@@ -139,7 +180,7 @@ fun SettingsScreen(
           value = secondaryWeight,
           valueRange = 0f..1f,
           steps = 10,
-          onValueChange = { viewModel.onSecondaryMuscleWeightChange(it) }
+          onValueChange = onSecondaryMuscleWeightChange
         )
       }
       SettingsSection(
@@ -153,14 +194,14 @@ fun SettingsScreen(
               .height(48.dp)
               .weight(1f),
             shape = RoundedCornerShape(topStart = 100f, bottomStart = 100f),
-            onClick = { exportLauncher.launch("workout_backup_${LocalDateTime.now()}.db") }
+            onClick = onExportDatabase
           ) { Text("Create backup") }
           OutlinedButton(
             modifier = Modifier
               .height(48.dp)
               .weight(1f),
             shape = RoundedCornerShape(topEnd = 100f, bottomEnd = 100f),
-            onClick = { importLauncher.launch(arrayOf("*/*")) }
+            onClick = onImportDatabase
           ) { Text("Restore backup") }
         }
         InfoBox(text = "Restoring a backup will replace all your existing data, and can not be undone. Create a backup first if you're not sure.")
@@ -174,7 +215,7 @@ fun SettingsScreen(
           description = "Choose whether the app should be in Light, Dark, or follow System settings.",
           options = AppTheme.entries,
           selectedOption = appTheme,
-          onOptionSelect = { viewModel.onThemeChange(it) },
+          onOptionSelect = onThemeChange,
           labelProvider = { it.label }
         )
         if (supportsDynamicColor) {
@@ -183,7 +224,7 @@ fun SettingsScreen(
             description = "Choose whether to use the default Workouts theme or colors generated from your wallpaper (Material You).",
             options = listOf(false, true),
             selectedOption = useDynamicColor,
-            onOptionSelect = { viewModel.onDynamicColorChange(it) },
+            onOptionSelect = onDynamicColorChange,
             labelProvider = {
               if (it) "Dynamic" else "Workouts"
             }
@@ -195,12 +236,7 @@ fun SettingsScreen(
       ) {
         OutlinedButton(
           modifier = Modifier.fillMaxWidth(),
-          onClick = {
-            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-              putExtra(Settings.EXTRA_APP_PACKAGE, mContext.packageName)
-            }
-            mContext.startActivity(intent)
-          }
+          onClick = onOpenNotificationSettings
         ) {
           Text("Open Notification Settings")
         }
