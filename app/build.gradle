@@ -31,11 +31,11 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId "com.alveteg.simon.workouts"
+        applicationId "com.mrkigg.evatraininglog"
         minSdk 28
         targetSdk 35
-        versionCode 1
-        versionName "0.2.0"
+        versionCode 2
+        versionName "1.0.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -48,12 +48,12 @@ android {
             signingConfig signingConfigs.release
             minifyEnabled true
             debuggable false
-            resValue "string", "app_name", "Workouts"
+            resValue "string", "app_name", "EVA TRAINING LOG"
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
             applicationIdSuffix = ".debug"
-            resValue "string", "app_name", "Workouts Debug"
+            resValue "string", "app_name", "EVA TRAINING LOG DEBUG"
         }
     }
     compileOptions {

@@ -1,3 +1,17 @@
+# EVA TRAINING LOG
+
+Fan-made fork of [simonalveteg/Workout-Tracker](https://github.com/simonalveteg/Workout-Tracker)
+with the interface rebuilt in Jetpack Compose in the visual language of
+[Evangelion UI](https://www.ff.bio/ui/evangelion) (MIT, recreated natively, no
+official logos or assets). Not affiliated with Evangelion, NERV, or the original
+project. Fonts: Archivo and JetBrains Mono (OFL, see `docs/licenses/`).
+
+The app installs alongside the original (`com.mrkigg.evatraininglog`).
+CI builds a debug APK artifact on every push/PR; screenshot goldens live in
+`app/src/test/snapshots/`.
+
+---
+
 # Workouts
 **Workouts** is a free, open-source Android app built around my vision of what a workout tracker should be: simple, fast, and focused. No accounts, no in-app purchases, and no unnecessary features.
 
