@@ -125,31 +125,61 @@ class HomeViewModel @Inject constructor(
       }
 
       is HomeEvent.NewSession -> {
+        if (startingSession) return
+        startingSession = true
         viewModelScope.launch {
-          withContext(Dispatchers.IO) {
-            repo.insertSession(Session())
-            val session = repo.getLastSession()
-            sendUiEvent(UiEvent.Navigate("${Routes.SESSION}/${session.sessionId}"))
+          try {
+            withContext(Dispatchers.IO) {
+              repo.insertSession(Session())
+              val session = repo.getLastSession()
+              openNewSession(session.sessionId)
+            }
+          } finally {
+            startingSession = false
+          }
+        }
+      }
 
-            val data = workDataOf("SESSION_ID" to session.sessionId)
-
-            val reminderRequest = OneTimeWorkRequestBuilder<SessionReminderWorker>()
-              .setInitialDelay(3, TimeUnit.HOURS)
-              .setInputData(data)
-              .addTag("session_reminder_${session.sessionId}")
-              .build()
-
-            WorkManager.getInstance(application).enqueueUniqueWork(
-              "reminder_${session.sessionId}",
-              ExistingWorkPolicy.REPLACE,
-              reminderRequest
-            )
+      is HomeEvent.RepeatSession -> {
+        if (startingSession) return
+        startingSession = true
+        viewModelScope.launch {
+          try {
+            withContext(Dispatchers.IO) {
+              val newSessionId =
+                repo.duplicateSession(event.sessionWrapper.session.sessionId)
+              openNewSession(newSessionId)
+            }
+          } finally {
+            startingSession = false
           }
         }
       }
 
       else -> Unit
     }
+  }
+
+  /** Guards against double taps creating two sessions at once. */
+  private var startingSession = false
+
+  /** Navigates to a just-created session and arms its 3 h reminder. */
+  private fun openNewSession(sessionId: Long) {
+    sendUiEvent(UiEvent.Navigate("${Routes.SESSION}/$sessionId"))
+
+    val data = workDataOf("SESSION_ID" to sessionId)
+
+    val reminderRequest = OneTimeWorkRequestBuilder<SessionReminderWorker>()
+      .setInitialDelay(3, TimeUnit.HOURS)
+      .setInputData(data)
+      .addTag("session_reminder_$sessionId")
+      .build()
+
+    WorkManager.getInstance(application).enqueueUniqueWork(
+      "reminder_$sessionId",
+      ExistingWorkPolicy.REPLACE,
+      reminderRequest
+    )
   }
 
   private fun sendUiEvent(event: UiEvent) {

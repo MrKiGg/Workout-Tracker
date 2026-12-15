@@ -5,6 +5,7 @@ import com.alveteg.simon.workouts.utils.Event
 
 sealed class HomeEvent : Event {
   data class SessionClicked(val sessionWrapper: SessionWrapper) : HomeEvent()
+  data class RepeatSession(val sessionWrapper: SessionWrapper) : HomeEvent()
   object NewSession : HomeEvent()
   object OpenSettings : HomeEvent()
 }

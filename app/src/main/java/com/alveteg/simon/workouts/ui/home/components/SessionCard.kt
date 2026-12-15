@@ -34,7 +34,9 @@ import java.util.Locale
 /**
  * Eva session-log entry: mono date block, muscle-group title, real
  * duration/start time and a COMPLETED / IN PROGRESS status chip derived
- * from [Session.end] (null = still in progress).
+ * from [Session.end] (null = still in progress). When [onRepeat] is
+ * given, a REPEAT action under the entry starts a new session copying
+ * this one's structure; tapping it does not open this session.
  */
 @Composable
 fun SessionCard(
@@ -42,6 +44,7 @@ fun SessionCard(
   modifier: Modifier = Modifier,
   dateModifier: Modifier = Modifier,
   titleModifier: Modifier = Modifier,
+  onRepeat: (() -> Unit)? = null,
   onClick: () -> Unit
 ) {
   val colors = EvaTheme.colors
@@ -64,11 +67,15 @@ fun SessionCard(
     if (minutes >= 0) "$minutes MIN" else null
   }
 
-  Row(
+  Column(
     modifier = modifier
       .fillMaxWidth()
       .background(if (inProgress) colors.panelAlt else colors.panel)
       .border(1.dp, if (inProgress) colors.primary else colors.line)
+  ) {
+  Row(
+    modifier = Modifier
+      .fillMaxWidth()
       .clickable { onClick() }
       .padding(horizontal = 12.dp, vertical = 10.dp),
     verticalAlignment = Alignment.CenterVertically
@@ -117,6 +124,31 @@ fun SessionCard(
       label = if (inProgress) "IN PROGRESS" else "COMPLETED"
     )
   }
+  if (onRepeat != null) {
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+      horizontalArrangement = Arrangement.End
+    ) {
+      Box(
+        modifier = Modifier
+          .height(40.dp)
+          .border(1.dp, colors.primary)
+          .clickable { onRepeat() }
+          .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center
+      ) {
+        Text(
+          text = "REPEAT // 繰返",
+          style = typography.label,
+          color = colors.primary,
+          fontWeight = FontWeight.Bold
+        )
+      }
+    }
+  }
+  }
 }
 
 @Preview(showBackground = true, backgroundColor = 0xFF050505, widthDp = 411)
@@ -137,6 +169,7 @@ fun SessionCardPreview() {
             MuscleGroup.CHEST, MuscleGroup.HAMSTRINGS
           )
         ),
+        onRepeat = {},
         onClick = {}
       )
     }
