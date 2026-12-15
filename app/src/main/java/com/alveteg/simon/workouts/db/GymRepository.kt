@@ -1,6 +1,7 @@
 package com.alveteg.simon.workouts.db
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.alveteg.simon.workouts.db.entities.*
 import com.alveteg.simon.workouts.ui.DatabaseModel
 import com.alveteg.simon.workouts.ui.ExerciseWrapper
@@ -94,6 +95,41 @@ class GymRepository(
   suspend fun insertExercise(exercise: Exercise) = dao.insertExercise(exercise)
 
   suspend fun insertSession(session: Session) = dao.insertSession(session)
+
+  /**
+   * Repeats a previous session: creates a new session starting now and
+   * copies the source session's exercises (same order, comments and
+   * set counts) with empty, PENDING sets. The source session is left
+   * untouched. Repeating a session with no exercises creates a new
+   * empty session. Returns the new session id.
+   */
+  suspend fun duplicateSession(sourceSessionId: Long): Long {
+    return database.withTransaction {
+      val sourceExercises = dao.getExercisesForSession(sourceSessionId).first()
+        .map { it.sessionExercise }
+      val plan = RepeatSessionPlanner.plan(
+        sourceExercises.map { sessionExercise ->
+          sessionExercise to
+            dao.getSetsForExercise(sessionExercise.sessionExerciseId).first().size
+        }
+      )
+
+      val newSessionId = dao.insertSession(Session())
+      plan.forEach { planned ->
+        val newSessionExerciseId = dao.insertSessionExercise(
+          SessionExercise(
+            parentSessionId = newSessionId,
+            parentExerciseId = planned.parentExerciseId,
+            exerciseOrder = planned.exerciseOrder,
+            comment = planned.comment
+          )
+        )
+        RepeatSessionPlanner.emptySets(newSessionExerciseId, planned.setCount)
+          .forEach { dao.insertSet(it) }
+      }
+      newSessionId
+    }
+  }
 
   suspend fun removeSession(session: Session) = dao.removeSession(session)
 

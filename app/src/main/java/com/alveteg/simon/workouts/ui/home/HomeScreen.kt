@@ -84,6 +84,7 @@ fun HomeScreen(
       onOpenSettings = { viewModel.onEvent(HomeEvent.OpenSettings) },
       onNewSession = { viewModel.onEvent(HomeEvent.NewSession) },
       onSessionClick = { viewModel.onEvent(HomeEvent.SessionClicked(it)) },
+      onRepeatSession = { viewModel.onEvent(HomeEvent.RepeatSession(it)) },
       sessionCardModifier = { session ->
         Modifier.sharedBounds(
           sharedContentState = rememberSharedContentState(key = "session-${session.session.sessionId}"),
@@ -119,6 +120,7 @@ fun HomeContent(
   onOpenSettings: () -> Unit,
   onNewSession: () -> Unit,
   onSessionClick: (SessionWrapper) -> Unit,
+  onRepeatSession: (SessionWrapper) -> Unit = {},
   weeklySessions: Int = 0,
   weeklyTarget: Float = 0f,
   todayLabel: String = "",
@@ -267,7 +269,8 @@ fun HomeContent(
             modifier = sessionCardModifier(session),
             dateModifier = sessionDateModifier(session),
             titleModifier = sessionTitleModifier(session),
-            sessionWrapper = session
+            sessionWrapper = session,
+            onRepeat = { onRepeatSession(session) }
           ) {
             onSessionClick(session)
           }
