@@ -27,7 +27,14 @@ data class EvaColorScheme(
   /** Text/icons drawn on top of [alert]. */
   val onAlert: Color = Color(0xFFFFFFFF),
   /** Text/icons drawn on top of [ok]. */
-  val onOk: Color = Color(0xFF001A0A)
+  val onOk: Color = Color(0xFF001A0A),
+  /**
+   * Countdown digits/header, sampled from Jefe's EVA-UI reference
+   * screenshot (dominant pixel of the clock): #F8EF18.
+   */
+  val timerYellow: Color = Color(0xFFF8EF18),
+  /** Unlit seven-segment bars of the countdown, barely visible. */
+  val timerGhost: Color = Color(0xFF1C1607)
 )
 
 /** Original theme: black / orange / red / green terminal palette. */
@@ -42,5 +49,7 @@ val OriginalEvaColors = EvaColorScheme(
   ok = Color(0xFF00C853),
   textPrimary = Color(0xFFF5EFE0),
   textSecondary = Color(0xFFA79F8D),
-  textDisabled = Color(0xFF5C574C)
+  textDisabled = Color(0xFF5C574C),
+  timerYellow = Color(0xFFF8EF18),
+  timerGhost = Color(0xFF1C1607)
 )

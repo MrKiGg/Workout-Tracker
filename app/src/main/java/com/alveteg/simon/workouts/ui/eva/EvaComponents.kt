@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.shape.GenericShape
@@ -529,8 +530,13 @@ fun EvaDataTable(
 }
 
 /**
- * Rest/active countdown display. [timeText] is preformatted by the
- * caller (e.g. "01:30") so this stays a pure display component.
+ * Rest/active countdown display, styled after Jefe's EVA-UI reference:
+ * seven-segment digits in timerYellow (#F8EF18) with faint ghost
+ * segments, Japanese header left / English right, orange-to-green
+ * gradient bar on top and a yellow panel border. Alert (final seconds)
+ * switches digits, header and border to the alert red; paused dims the
+ * yellow instead of going grey so the clock keeps its identity.
+ * [timeText] is preformatted by the caller (e.g. "1:30", "5:40:00").
  */
 @Composable
 fun EvaTimerDisplay(
@@ -545,41 +551,67 @@ fun EvaTimerDisplay(
   val typography = EvaTheme.typography
   val accent = when {
     alert -> colors.alert
-    running -> colors.primaryBright
-    else -> colors.textDisabled
+    running -> colors.timerYellow
+    else -> colors.timerYellow.copy(alpha = 0.45f)
   }
   Column(
     modifier = modifier
       .fillMaxWidth()
       .background(colors.panel)
-      .border(1.dp, if (alert) colors.alert else colors.line)
-      .padding(horizontal = 12.dp, vertical = 10.dp),
-    horizontalAlignment = Alignment.CenterHorizontally
+      .border(1.dp, accent)
   ) {
-    Text(
-      text = "$label // $japanese",
-      style = typography.label,
-      color = if (alert) colors.alert else colors.textSecondary,
-      textAlign = TextAlign.Center
+    Box(
+      modifier = Modifier
+        .fillMaxWidth()
+        .height(6.dp)
+        .background(
+          Brush.horizontalGradient(
+            listOf(colors.primary, colors.timerYellow, colors.ok)
+          )
+        )
     )
-    Text(
-      text = timeText,
-      style = typography.dataLarge,
-      color = accent,
-      textAlign = TextAlign.Center
-    )
-    EvaStatusChip(
-      status = when {
-        alert -> EvaStatus.CRITICAL
-        running -> EvaStatus.NOMINAL
-        else -> EvaStatus.STANDBY
-      },
-      label = when {
-        alert -> "TIME EXPIRED"
-        running -> "COUNTING"
-        else -> "PAUSED"
+    Column(
+      modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+      horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+      ) {
+        Text(
+          text = japanese,
+          style = typography.title,
+          color = accent
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+          text = label,
+          style = typography.label,
+          color = accent,
+          textAlign = TextAlign.End
+        )
       }
-    )
+      Spacer(Modifier.height(6.dp))
+      EvaSevenSegmentText(
+        text = timeText,
+        color = accent,
+        ghostColor = colors.timerGhost,
+        contentDescription = "$label $timeText"
+      )
+      Spacer(Modifier.height(8.dp))
+      EvaStatusChip(
+        status = when {
+          alert -> EvaStatus.CRITICAL
+          running -> EvaStatus.NOMINAL
+          else -> EvaStatus.STANDBY
+        },
+        label = when {
+          alert -> "TIME EXPIRED"
+          running -> "COUNTING"
+          else -> "PAUSED"
+        }
+      )
+    }
   }
 }
 
